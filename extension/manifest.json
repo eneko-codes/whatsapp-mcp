@@ -1,0 +1,119 @@
+{
+  "manifest_version": "0.3",
+  "name": "whatsapp-mcp",
+  "display_name": "WhatsApp",
+  "version": "1.0.0",
+  "description": "Read WhatsApp on this Mac: chats, messages, calls, labels, the address book, and the files behind attachments — photos, PDFs, video frames, and voice notes transcribed on-device. It never changes WhatsApp and cannot send anything",
+  "long_description": "A local MCP server written in Swift that reads WhatsApp on this Mac.\n\nEverything comes from WhatsApp's own local databases, opened read-only and read through their write-ahead log, so the newest messages are included, and from the media files under WhatsApp's Message folder. On recent macOS, reading them needs Full Disk Access for this extension's program (System Settings → Privacy & Security → Full Disk Access → whatsapp-mcp), and a build signed ad hoc needs the grant again after every update, because macOS ties it to the exact program. Without it the server says so, with the steps.\n\nA reply shows the message it quotes and a message shows who reacted with which emoji; starred messages can be listed across every chat. Beyond messages it reads calls, live-location sessions, labels, WhatsApp's address book, channels and LID pairings; opens attachments (a photo as an image, a PDF as text, a video as frames); transcribes voice notes with the speech recognition built into macOS, entirely on this Mac; and offers one read-only SELECT over any allow-listed WhatsApp database. Key material and raw protocol queues are refused.\n\nEvery answer is bounded and says, in its first lines, what it left out and how to get the rest: listings come a page at a time (limit and offset), a row clips long message text that whatsapp_get_message returns whole, and a long text comes a window at a time (character_offset and max_characters). Dates are from_date and to_date, both inclusive.\n\nRead-only toward WhatsApp. There is no tool that sends, edits or deletes anything, no shortcut, and no route to any network — no model is ever downloaded.\n\nIt keeps nothing. The only file it makes is a scratch folder for converting audio, in ~/Library/Caches/whatsapp-mcp, deleted when the call ends: every database is read live and a transcript exists only in the answer.\n\nTranscription needs macOS 26 or later, the language's speech model installed, and ffmpeg (brew install ffmpeg) for a video's sound track and any container macOS cannot open itself — on macOS 27 that does not include WhatsApp's voice notes. macOS does not offer Basque or Catalan for this engine; the tool says so instead of guessing. Transcripts are automatic and can be wrong.\n\nWhatsApp's data is private, undocumented storage that can change in any update, so this server checks its shape first and says plainly when it no longer matches — a schema change must not read as \"you have no messages\". Status updates are not covered.\n\nNot affiliated with, endorsed by, or connected to WhatsApp or Meta.",
+  "author": {
+    "name": "eneko-codes",
+    "url": "https://github.com/eneko-codes"
+  },
+  "homepage": "https://github.com/eneko-codes/whatsapp-mcp",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/eneko-codes/whatsapp-mcp"
+  },
+  "license": "MIT",
+  "icon": "icon.png",
+  "keywords": [
+    "whatsapp",
+    "messages",
+    "chat",
+    "transcription",
+    "macos"
+  ],
+  "server": {
+    "type": "binary",
+    "entry_point": "server/whatsapp-mcp",
+    "mcp_config": {
+      "command": "${__dirname}/server/whatsapp-mcp",
+      "args": [],
+      "env": {}
+    }
+  },
+  "tools": [
+    {
+      "name": "whatsapp_status",
+      "description": "Reports whether WhatsApp's local database can be read, how much is in it, what WhatsApp does not store locally at all, and exactly what to do about anything missing. Reads no messages."
+    },
+    {
+      "name": "whatsapp_list_chats",
+      "description": "Lists conversations a page at a time, latest activity first, with their id, kind, unread count, how many messages are stored, and when the last one arrived."
+    },
+    {
+      "name": "whatsapp_get_chat",
+      "description": "Returns a page of messages from one chat, newest first by default, between two dates if asked, each line saying who sent it and what the message is — text, a photo, a voice note with its length, a sticker, a location, a link, a group event, or a deletion."
+    },
+    {
+      "name": "whatsapp_search",
+      "description": "Finds messages whose text contains a phrase, across every chat or within one. Matching ignores case and accents, so \"angel\" finds \"Ángel\". With starred_only the phrase can be left out to list every starred message."
+    },
+    {
+      "name": "whatsapp_get_message",
+      "description": "Everything this database holds about one message, whole, a window at a time: mentions, both timestamps, an attachment's path, size, length, author and WhatsApp URL, a shared contact's full vCard, a link preview, a group event's actor and subject, the message it replies to, who reacted with which emoji, and the raw delivery and error codes."
+    },
+    {
+      "name": "whatsapp_list_media",
+      "description": "Lists what was shared rather than said: photos, videos, GIFs, stickers, voice notes, audio files, documents, shared locations and shared contact cards, with the message id each belongs to and the file's path on this Mac when it is here."
+    },
+    {
+      "name": "whatsapp_get_group",
+      "description": "What this server can read about a group: when it was created and by whom, when its name last changed, and its member rows a page at a time, with address, resolved name and admin flag."
+    },
+    {
+      "name": "whatsapp_get_media",
+      "description": "Facts about the file behind one attachment: its real path, MIME type, exact size, SHA-256, and the chat, sender and date. Says plainly when the file is not on this Mac."
+    },
+    {
+      "name": "whatsapp_view_media",
+      "description": "Shows what is inside an attachment: a photo or sticker as an image, a PDF or text document as text a window at a time, a video as still frames. Audio is transcribed with whatsapp_transcribe_audio."
+    },
+    {
+      "name": "whatsapp_transcribe_audio",
+      "description": "Turns a voice note, audio file or a video's sound into text with times, a window at a time, using the speech recognition built into macOS, entirely on this Mac. On macOS 27 voice notes open directly; a video's sound track and some containers (and, on older macOS, possibly voice notes) need ffmpeg. Basque and Catalan are not supported."
+    },
+    {
+      "name": "whatsapp_list_calls",
+      "description": "Lists voice and video calls from WhatsApp's call history: when, how long, direction, missed or not, video or voice, group and participants. The outcome is the stored number, not a guessed meaning."
+    },
+    {
+      "name": "whatsapp_list_location_sharing",
+      "description": "Lists live-location sharing sessions you started and who they were shared with. Coordinates are not decoded."
+    },
+    {
+      "name": "whatsapp_list_labels",
+      "description": "Lists WhatsApp Business labels and how many chats or contacts carry each; with a label id, lists what carries it."
+    },
+    {
+      "name": "whatsapp_list_address_book",
+      "description": "Looks up people in WhatsApp's own copy of your address book: names, business name, phone number, LID, username and about text."
+    },
+    {
+      "name": "whatsapp_lookup_lid",
+      "description": "Given a LID or phone number, returns every pairing and name WhatsApp recorded for it, each labelled with the table it came from."
+    },
+    {
+      "name": "whatsapp_list_channels",
+      "description": "Lists WhatsApp channels this Mac knows about: address, name and who added it."
+    },
+    {
+      "name": "whatsapp_list_db_tables",
+      "description": "Lists the tables and views in one of WhatsApp's local databases (chat store, contacts, call history, labels, locations, stickers, status, channels and the rest). Names only, no rows."
+    },
+    {
+      "name": "whatsapp_get_db_schema",
+      "description": "Returns the CREATE statements of one WhatsApp database, or of one table and its indexes. Structure only, no rows."
+    },
+    {
+      "name": "whatsapp_query_db",
+      "description": "Runs one SELECT statement against one of WhatsApp's databases and returns the rows a page at a time. Anything that is not a single read-only SELECT is refused; values are clipped and long statements are stopped."
+    }
+  ],
+  "compatibility": {
+    "claude_desktop": ">=0.10.0",
+    "platforms": [
+      "darwin"
+    ]
+  }
+}
