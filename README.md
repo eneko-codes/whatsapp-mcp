@@ -45,6 +45,8 @@ macOS also protects another app's data until it is granted by hand. It answers a
 2. Add with + the program that runs the server: `whatsapp-mcp` itself under Claude Desktop, the path being the `binary:` line of `whatsapp_status`; the terminal or app that starts it otherwise.
 3. Inside its entry, add only `~/Library/Group Containers/group.net.whatsapp.WhatsApp.shared`.
 
+macOS records that folder as two entries: the folder itself and "Data shared by WhatsApp and affiliated apps". The second is the one macOS checks when the server opens WhatsApp's files (`kTCCServiceSystemPolicyAppDataDetailed`); the folder entry is not consulted and can be removed afterwards.
+
 Before macOS 27.3 there is no single folder to choose: Full Disk Access instead, which grants the whole disk. The grant belongs to the exact program, so a copy signed ad hoc needs it again after every rebuild.
 
 ## Log

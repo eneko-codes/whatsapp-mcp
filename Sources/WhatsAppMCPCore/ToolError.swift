@@ -164,6 +164,8 @@ public enum ToolError: Error, Equatable {
              `claude` program) or a terminal — it is that program instead.
           3. Inside its entry, click + again and add only this folder:
              \(Configuration.grantFolder)
+          4. macOS shows it as "Data shared by WhatsApp and affiliated apps" beside the
+             folder. That entry is the one it checks: keep it turned on.
 
         Before macOS 27.3 there is no single folder to choose: add the program under Full Disk
         Access instead, which grants the whole disk, then quit the app that starts the server
