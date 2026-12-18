@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleName</key>
+	<string>whatsapp-mcp</string>
+	<key>CFBundleIdentifier</key>
+	<string>codes.eneko.whatsapp-mcp</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.0.0</string>
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>whatsapp-mcp copies the attachments you ask for into your Downloads folder.</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+</dict>
+</plist>

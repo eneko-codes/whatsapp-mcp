@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>com.apple.security.app-sandbox</key>
+	<true/>
+	<key>com.apple.security.files.downloads.read-write</key>
+	<true/>
+	<key>com.apple.security.temporary-exception.files.home-relative-path.read-only</key>
+	<array>
+		<string>/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/ChatStorage.sqlite</string>
+		<string>/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/ChatStorage.sqlite-wal</string>
+		<string>/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/ChatStorage.sqlite-shm</string>
+		<string>/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/ContactsV2.sqlite</string>
+		<string>/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/ContactsV2.sqlite-wal</string>
+		<string>/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/ContactsV2.sqlite-shm</string>
+		<string>/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/CallHistory.sqlite</string>
+		<string>/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/CallHistory.sqlite-wal</string>
+		<string>/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/CallHistory.sqlite-shm</string>
+		<string>/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/Labels.sqlite</string>
+		<string>/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/Labels.sqlite-wal</string>
+		<string>/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/Labels.sqlite-shm</string>
+		<string>/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/Location.sqlite</string>
+		<string>/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/Location.sqlite-wal</string>
+		<string>/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/Location.sqlite-shm</string>
+		<string>/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/Sticker.sqlite</string>
+		<string>/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/Sticker.sqlite-wal</string>
+		<string>/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/Sticker.sqlite-shm</string>
+		<string>/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/LID.sqlite</string>
+		<string>/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/LID.sqlite-wal</string>
+		<string>/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/LID.sqlite-shm</string>
+		<string>/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/emoji.sqlite</string>
+		<string>/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/emoji.sqlite-wal</string>
+		<string>/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/emoji.sqlite-shm</string>
+		<string>/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/LocalKeyValue.sqlite</string>
+		<string>/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/LocalKeyValue.sqlite-wal</string>
+		<string>/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/LocalKeyValue.sqlite-shm</string>
+		<string>/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/BackedUpKeyValue.sqlite</string>
+		<string>/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/BackedUpKeyValue.sqlite-wal</string>
+		<string>/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/BackedUpKeyValue.sqlite-shm</string>
+		<string>/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/ExtChatDB/ExtChatDatabase.sqlite</string>
+		<string>/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/ExtChatDB/ExtChatDatabase.sqlite-wal</string>
+		<string>/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/ExtChatDB/ExtChatDatabase.sqlite-shm</string>
+		<string>/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/statusDB/Status.sqlite</string>
+		<string>/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/statusDB/Status.sqlite-wal</string>
+		<string>/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/statusDB/Status.sqlite-shm</string>
+		<string>/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/MessagingInfraDB_v2/MessagingInfraDatabase.sqlite</string>
+		<string>/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/MessagingInfraDB_v2/MessagingInfraDatabase.sqlite-wal</string>
+		<string>/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/MessagingInfraDB_v2/MessagingInfraDatabase.sqlite-shm</string>
+		<string>/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/fts/ChatSearchV5f.sqlite</string>
+		<string>/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/fts/ChatSearchV5f.sqlite-wal</string>
+		<string>/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/fts/ChatSearchV5f.sqlite-shm</string>
+		<string>/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/channels-fts/NewsletterChatSearchV1f.sqlite</string>
+		<string>/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/channels-fts/NewsletterChatSearchV1f.sqlite-wal</string>
+		<string>/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/channels-fts/NewsletterChatSearchV1f.sqlite-shm</string>
+		<string>/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/Message/Media/</string>
+	</array>
+	<key>com.apple.security.temporary-exception.files.home-relative-path.read-write</key>
+	<array>
+		<string>/Library/Logs/codes.eneko.mcp/</string>
+	</array>
+</dict>
+</plist>
