@@ -56,6 +56,7 @@ public struct Format: Sendable {
             lines.append("    `binary:` line above (if Claude Code or a terminal starts the server, that program")
             lines.append("    instead), then, inside its entry, + → add only this folder:")
             lines.append("    \(Configuration.grantFolder)")
+            lines.append("    macOS shows it as \"Data shared by WhatsApp and affiliated apps\": keep that entry on.")
             lines.append("    Before macOS 27.3, Full Disk Access instead, which grants the whole disk; then quit")
             lines.append("    and reopen the app that starts the server. An ad-hoc rebuild or update is a new program: grant it again.")
         case .ready:
