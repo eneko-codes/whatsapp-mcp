@@ -3,7 +3,7 @@ import Foundation
 public enum WhatsAppMCPServer {
 
     public static let name = "whatsapp-mcp"
-    public static let version = "2.0.0"
+    public static let version = "2.0.1"
 
     public static func run(configuration: Configuration) async {
         let databases = ContainerDatabases(containerDirectory: configuration.containerDirectory)
