@@ -400,6 +400,7 @@ struct DomainReaderTests {
         #expect(!locationError, Comment(rawValue: location))
         #expect(location.contains("shared in 12125550101@s.whatsapp.net"))
         #expect(location.contains("recipient 12125550102@s.whatsapp.net"))
+        #expect(location.contains("Coordinates are kept in a binary field this server does not decode."))
     }
 
     @Test("A call list that stopped at its limit says there may be more, and how to get them")

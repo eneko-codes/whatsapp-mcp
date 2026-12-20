@@ -692,15 +692,12 @@ struct BoundsTests {
     }
 
 
-    @Test("The instructions and every description are within the limit")
+    @Test("Every description is within the limit")
     func textsAreWithinTheLimit() {
-        #expect(
-            ToolStandard.overlongTexts(
-                instructions: WhatsAppMCPServer.instructions, catalog: ToolCatalog.all()
-            ).isEmpty)
+        #expect(ToolStandard.overlongDescriptions(ToolCatalog.all()).isEmpty)
     }
 
-    @Test("Measured as sent: server/discover and tools/list stay within the limit")
+    @Test("Measured as sent: server/discover sends no instructions and tools/list stays within the limit")
     func textsAsSent() async throws {
         let handler = WhatsAppMCPServer.handler(
             tools: WhatsAppTools(store: FakeWhatsAppStore(), calendar: Fixtures.calendar), log: { _ in })
@@ -708,8 +705,7 @@ struct BoundsTests {
             await handler.respond(
                 to: #"{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}"#))
         let answer = try JSONDecoder().decode(Value.self, from: Data(initialize.utf8))
-        let instructions = try #require(answer.objectValue?["result"]?.objectValue?["instructions"]?.stringValue)
-        #expect(instructions.utf16.count <= ToolStandard.longestDescription, "\(instructions.utf16.count)")
+        #expect(answer.objectValue?["result"]?.objectValue?["instructions"] == nil)
 
         let list = try #require(await handler.respond(to: #"{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}"#))
         let tools = try #require(

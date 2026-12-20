@@ -357,9 +357,10 @@ public struct Format: Sendable {
                 "\(sharing.outgoingTotal) sharing session(s) you started, "
                     + "\(sharing.recipientTotal) recipient row(s) · sessions first, newest first, "
                     + "then recipients, latest expiry first",
+                "Coordinates are kept in a binary field this server does not decode.",
                 "",
             ],
-            empty: "No live-location sharing recorded."
+            empty: "No live-location sharing recorded. Coordinates are kept in a binary field this server does not decode."
         ) { row, _ in
             switch row {
             case .outgoing(let item):

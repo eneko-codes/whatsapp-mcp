@@ -42,8 +42,10 @@ public enum ToolCatalog {
         .object(["type": .string("string"), "description": .string(description)])
     }
 
-    private static func boolean(_ description: String) -> Value {
-        .object(["type": .string("boolean"), "description": .string(description)])
+    private static func boolean(_ description: String, default def: Bool? = nil) -> Value {
+        var schema: [String: Value] = ["type": .string("boolean"), "description": .string(description)]
+        if let def { schema["default"] = .bool(def) }
+        return .object(schema)
     }
 
     private static func integer(
@@ -57,18 +59,13 @@ public enum ToolCatalog {
         return .object(schema)
     }
 
-    private static func stringArray(_ description: String) -> Value {
+    private static func stringArray(_ description: String, allowed: [String]) -> Value {
         .object([
             "type": .string("array"),
-            "items": .object(["type": .string("string")]),
+            "items": .object(["type": .string("string"), "enum": .array(allowed.map { .string($0) })]),
             "description": .string(description),
         ])
     }
-
-    private static let dateHelp = """
-        Accepts 2026-08-12 (a whole day), 2026-08-12T09:00 (local time), or \
-        2026-08-12T09:00:00+02:00 (explicit offset).
-        """
 
     private static func identifier(
         _ description: String, range: ClosedRange<Int> = Configuration.identifierRange
@@ -78,26 +75,20 @@ public enum ToolCatalog {
 
     private static func limit(_ things: String, range: ClosedRange<Int>, default def: Int) -> Value {
         integer(
-            "Maximum number of \(things) in one page.", minimum: range.lowerBound,
+            "Most \(things) to return.", minimum: range.lowerBound,
             maximum: range.upperBound, default: def)
     }
 
     private static let offset: Value = integer(
-        """
-        Number of rows to skip. A result that does not hold every row says, in its first \
-        lines, the offset to pass for the next page.
-        """, minimum: Configuration.offsetRange.lowerBound,
+        "Number of rows to skip.", minimum: Configuration.offsetRange.lowerBound,
         maximum: Configuration.offsetRange.upperBound, default: 0)
 
     private static let characterOffset: Value = integer(
-        """
-        Number of characters to skip. A result that does not hold the whole text says, in \
-        its first lines, the character_offset to pass for the rest.
-        """, minimum: Configuration.offsetRange.lowerBound,
+        "Number of characters to skip.", minimum: Configuration.offsetRange.lowerBound,
         maximum: Configuration.offsetRange.upperBound, default: 0)
 
     private static let maxCharacters: Value = integer(
-        "Maximum number of characters of the text in one window.",
+        "Most characters to return.",
         minimum: Configuration.maxCharactersRange.lowerBound,
         maximum: Configuration.maxCharactersRange.upperBound,
         default: Configuration.defaultMaxCharacters)
@@ -106,18 +97,11 @@ public enum ToolCatalog {
         "type": .string("string"),
         "enum": .array([.string("newest"), .string("oldest")]),
         "default": .string("newest"),
-        "description": .string(
-            "Sort direction by date, ties by id. Defaults to newest first, which is how a conversation is read."
-        ),
+        "description": .string("Sort direction by date, ties by id."),
     ])
 
-    private static let fromDate: Value = string(
-        "Only from this moment on, inclusive. Alone, it runs to the newest. \(dateHelp)")
-    private static let toDate: Value = string(
-        "Only up to this moment, inclusive at the precision written: a day includes the whole "
-            + "day, a minute the whole minute. Alone, it runs from the oldest. \(dateHelp)")
-
-    private static let mediaKindList = MediaKind.allCases.map(\.rawValue).joined(separator: ", ")
+    private static let fromDate: Value = string("Earliest moment, inclusive.")
+    private static let toDate: Value = string("Latest moment, inclusive at the precision written.")
 
     private static let readOnly = Tool.Annotations(
         readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false)
@@ -129,34 +113,21 @@ public enum ToolCatalog {
     static let status = Tool(
         name: statusName,
         title: "WhatsApp reachability",
-        description: """
-            Checks whether WhatsApp's local database can be read. It reads no messages.
-
-            Returns whether it can be read, how much is in it, what WhatsApp does not store locally at all, and exactly what to do about anything missing.
-            """,
+        description: "Checks whether WhatsApp's local database can be read and reports what it holds.",
         inputSchema: object(properties: [:]),
         annotations: readOnly, effect: .read, on: "WhatsApp database")
 
     static let chats = Tool(
         name: chatsName,
         title: "List chats",
-        description: """
-            Lists conversations. Archived and hidden chats are listed only with 'include_archived' or 'include_hidden'. A chat's id is a row number of a local database and cannot be guessed or rebuilt.
-
-            Returns \(Configuration.defaultLimit) chats to a page, latest activity first with pinned chats on top, as in WhatsApp, each with its id, name, kind, unread count, how many messages are stored and when the last one arrived, and how many chats were not listed.
-            """,
+        description: "Lists WhatsApp chats, optionally by name or kind, with archived and hidden ones on request.",
         inputSchema: object(properties: [
-            "name": string("Optional text to match against the chat name. Ignores case and accents."),
+            "name": string("Text to match against the chat name."),
             "kinds": stringArray(
-                "Optional kinds to include: "
-                    + ChatKind.allCases.filter { $0 != .unknown }.map(\.rawValue)
-                    .joined(separator: ", ")
-                    + ". Omit for all of them."),
-            "include_archived": boolean("Include archived chats. Defaults to false."),
-            "include_hidden": boolean(
-                "Include chats WhatsApp flags as hidden. Defaults to false. What WhatsApp's "
-                    + "own interface calls this state is not established — the flag is "
-                    + "reported as it is stored."),
+                "Kinds of chat to include; omitted, all kinds.",
+                allowed: ChatKind.allCases.filter { $0 != .unknown }.map(\.rawValue)),
+            "include_archived": boolean("Include archived chats.", default: false),
+            "include_hidden": boolean("Include chats WhatsApp flags as hidden.", default: false),
             "limit": limit("chats", range: Configuration.limitRange, default: Configuration.defaultLimit),
             "offset": offset,
         ]),
@@ -165,19 +136,14 @@ public enum ToolCatalog {
     static let chatGet = Tool(
         name: chatGetName,
         title: "Read one chat",
-        description: """
-            Reads the messages of one chat; 'from_date' and 'to_date' bound them by date.
-
-            Returns the chat's name and id, then \(Configuration.defaultMessageLimit) messages to a page, newest first unless told otherwise, one line each with the message id, its timestamp, who sent it and what the message is: text, a photo, a voice note with its length, a sticker, a shared location with its coordinates, a link with its preview, a group event, or a message deleted for everyone. A message's text is cut to \(Configuration.textWidth) characters.
-            """,
+        description: "Reads the messages of one chat, optionally between two dates.",
         inputSchema: object(
             properties: [
-                "chat_id": identifier("Chat id from whatsapp_list_chats."),
+                "chat_id": identifier("ID of a chat."),
                 "from_date": fromDate,
                 "to_date": toDate,
-                "from_me": boolean(
-                    "true for only your own messages, false for only theirs. Omit for both."),
-                "starred_only": boolean("Only messages starred in WhatsApp. Defaults to false."),
+                "from_me": boolean("true for only your own messages, false for only theirs."),
+                "starred_only": boolean("Only messages starred in WhatsApp.", default: false),
                 "order": orderProperty,
                 "limit": limit(
                     "messages", range: Configuration.messageLimitRange,
@@ -190,21 +156,15 @@ public enum ToolCatalog {
     static let search = Tool(
         name: searchName,
         title: "Search messages",
-        description: """
-            Finds the messages whose text contains a phrase, across every chat, archived and hidden ones included, or within one, ignoring case and accents, so "angel" finds "Ángel". Only text is searched: a photo, a sticker or a voice note with no caption has none. With starred_only=true the phrase can be left out, which lists every starred message of every chat; WhatsApp stores only that a message is starred, not who starred it or when.
-
-            Returns \(Configuration.defaultMessageLimit) messages to a page, newest first unless told otherwise, one line each with the message id, its timestamp, the name of its chat, who sent it and what the message is (text, a photo, a voice note with its length, a sticker, a shared location with its coordinates, a link with its preview, a group event, or a message deleted for everyone). A message's text is cut to \(Configuration.textWidth) characters.
-            """,
+        description: "Finds messages whose text contains a phrase, across every chat or within one.",
         inputSchema: object(
             properties: [
-                "query": string(
-                    "Text to find inside a message. May be omitted only with starred_only=true."),
-                "chat_id": identifier("Optional chat id from whatsapp_list_chats. Omit to search every chat."),
+                "query": string("Text to find inside a message."),
+                "chat_id": identifier("ID of a chat; omitted, every chat."),
                 "from_date": fromDate,
                 "to_date": toDate,
-                "from_me": boolean(
-                    "true for only your own messages, false for only theirs. Omit for both."),
-                "starred_only": boolean("Only messages starred in WhatsApp. Defaults to false."),
+                "from_me": boolean("true for only your own messages, false for only theirs."),
+                "starred_only": boolean("Only messages starred in WhatsApp.", default: false),
                 "order": orderProperty,
                 "limit": limit(
                     "messages", range: Configuration.messageLimitRange,
@@ -217,15 +177,10 @@ public enum ToolCatalog {
     static let messageGet = Tool(
         name: messageGetName,
         title: "Read one message",
-        description: """
-            Reads everything this database holds about one message.
-
-            Returns, in a window of \(Configuration.defaultMaxCharacters) characters, its whole text with every mention resolved and listed, who sent it and their WhatsApp address, both timestamps, whether it is starred, an attachment's file path, size, length, author and WhatsApp server URL, a shared contact's full vCard, a link preview's title and summary, a group event's actor and subject, the message it replies to with the quoted words, who reacted with which emoji and when, and the raw delivery and error codes. The delivery code is the number WhatsApp stored: which code means sent, delivered or read is not established.
-            """,
+        description: "Reads everything the database holds about one message.",
         inputSchema: object(
             properties: [
-                "message_id": identifier(
-                    "Message id — the first column of a whatsapp_get_chat, whatsapp_search or whatsapp_list_media line."),
+                "message_id": identifier("ID of a message."),
                 "character_offset": characterOffset,
                 "max_characters": maxCharacters,
             ],
@@ -235,19 +190,13 @@ public enum ToolCatalog {
     static let media = Tool(
         name: mediaName,
         title: "List attachments",
-        description: """
-            Lists what was shared rather than said: photos, videos, GIFs, stickers, voice notes, audio files, documents, shared locations and shared contact cards. Voice notes and audio files are separate kinds. It never opens a file.
-
-            Returns \(Configuration.defaultMessageLimit) items to a page, newest first unless told otherwise, each with the id of its message and the file's path on this Mac when the file is here; a location comes with its coordinates and a contact card with the name on it. A missing path means the file is not on this Mac, because WhatsApp does not keep every file locally for ever, not that the message is gone. A message's text is cut to \(Configuration.textWidth) characters.
-            """,
+        description: "Lists the photos, videos, voice notes, documents and other attachments shared in chats.",
         inputSchema: object(properties: [
-            "chat_id": identifier("Optional chat id from whatsapp_list_chats. Omit for every chat."),
-            "kinds": stringArray(
-                "Optional kinds to include: \(mediaKindList). Omit for all of them."),
+            "chat_id": identifier("ID of a chat; omitted, every chat."),
+            "kinds": stringArray("Kinds of attachment to include; omitted, all kinds.", allowed: MediaKind.allCases.map(\.rawValue)),
             "from_date": fromDate,
             "to_date": toDate,
-            "from_me": boolean(
-                "true for only your own attachments, false for only theirs. Omit for both."),
+            "from_me": boolean("true for only your own attachments, false for only theirs."),
             "order": orderProperty,
             "limit": limit(
                 "attachments", range: Configuration.messageLimitRange,
@@ -259,16 +208,10 @@ public enum ToolCatalog {
     static let groupGet = Tool(
         name: groupGetName,
         title: "Read one group",
-        description: """
-            Reads what this server can read about one group chat. The member table is not a snapshot of who is in the group today: it keeps rows flagged inactive, so somebody who has left most likely still appears, marked inactive, and the database does not state what inactive means or whether it holds a row for you. A name is WhatsApp's own profile name first, a phone number for a plain phone address, and otherwise the address unchanged, never a name from the system address book.
-
-            Returns when the group was created and by whom, when its name was last changed and by whom, and \(Configuration.defaultLimit) member rows to a page, by address, each with its WhatsApp address, resolved name and admin flag.
-
-            Refuses a chat that is not a group.
-            """,
+        description: "Reads the creation and naming details and the members of one group chat.",
         inputSchema: object(
             properties: [
-                "chat_id": identifier("Group chat id from whatsapp_list_chats."),
+                "chat_id": identifier("ID of a group chat."),
                 "limit": limit("members", range: Configuration.limitRange, default: Configuration.defaultLimit),
                 "offset": offset,
             ],
@@ -279,59 +222,34 @@ public enum ToolCatalog {
     static let mediaGet = Tool(
         name: mediaGetName,
         title: "Describe an attachment file",
-        description: """
-            Reads the facts about the file behind one attachment, and nothing of what the file holds.
-
-            Returns its real path under WhatsApp's Message/Media folder, MIME type and exact size, a note when the size WhatsApp recorded differs from the file's own size (this server does not know why, and whatsapp_export_media copies the file as it is on disk), the title and the duration when WhatsApp stored them, and the chat, sender and date of the message it belongs to, with its caption cut to \(Configuration.textWidth) characters and its title to \(Configuration.titleWidth). When WhatsApp has evicted the file and kept the row, it says that the file is not on this Mac.
-
-            Refuses a message that is not an attachment, a stored path that is not inside WhatsApp's Message/Media folder, and a file macOS will not let this server open.
-            """,
+        description: "Reads the facts about the file behind one attachment.",
         inputSchema: object(
             properties: [
-                "message_id": identifier("Message id of the attachment, from whatsapp_list_media or whatsapp_get_chat.")
+                "message_id": identifier("ID of the message that carries the attachment.")
             ], required: ["message_id"]),
         annotations: readOnly, effect: .read, on: "attachment")
 
     static let mediaExport = Tool(
         name: mediaExportName,
         title: "Export attachments to Downloads",
-        description: """
-            Copies the files behind one or more attachments from WhatsApp's Message/Media folder directly into ~/Downloads. Each copy keeps the name of the file on disk, which for many attachments is not the title WhatsApp shows; when that name is taken, the copy gets a number before its extension ("photo 2.heic"), so no file is ever overwritten. Each copy is first written under a hidden name starting with .whatsapp-export- in ~/Downloads and moved into place, and that hidden file is removed when the copy fails or comes out smaller than the source file. Calling it again makes further copies. The originals are not changed, and this server cannot delete a finished copy.
-
-            Returns, for each copy in the order asked, the message id, kind, MIME type, size in bytes, title cut to \(Configuration.titleWidth) characters, and path; then the message id, kind and title of each attachment whose file is not on this Mac.
-
-            Refuses the whole call, before any copy is made, when an id has no message or the message is not an attachment, or when a file cannot be read or is not inside WhatsApp's Message/Media folder. Refuses it too when macOS does not let this server write to ~/Downloads.
-            """,
+        description: "Copies the files behind attachments into ~/Downloads.",
         inputSchema: object(
             properties: [
                 "message_ids": .object([
                     "type": .string("array"),
-                    "items": identifier("A message id."),
+                    "items": identifier("ID of a message."),
                     "minItems": .int(Configuration.exportRange.lowerBound),
                     "maxItems": .int(Configuration.exportRange.upperBound),
-                    "description": .string(
-                        "Message ids of the attachments, from whatsapp_list_media or whatsapp_get_chat: "
-                            + "\(Configuration.exportRange.lowerBound) to \(Configuration.exportRange.upperBound) "
-                            + "in one call. An id given twice is exported once."),
+                    "description": .string("IDs of the messages that carry the attachments."),
                 ])
             ], required: ["message_ids"]),
         annotations: writesCopies, effect: .create, on: "attachment copy")
 
 
-    private static let liveReadNote = """
-        Read live from the database, through WhatsApp's write-ahead log; the answer says \
-        which database and when. It fails, naming the database, when this version of WhatsApp \
-        has not made it.
-        """
-
     static let calls = Tool(
         name: callsName,
         title: "List calls",
-        description: """
-            Lists the voice and video calls of WhatsApp's call history; 'from_date' and 'to_date' narrow them by date. \(liveReadNote)
-
-            Returns \(Configuration.defaultLimit) calls to a page, newest first unless told otherwise, each with when, how long, incoming or outgoing, missed or not, video or voice, the group when it was a group call, and the participants' addresses, cut to \(Configuration.participantsWidth) characters. The outcome is the number WhatsApp stored: which number means answered, declined or failed is not established.
-            """,
+        description: "Lists WhatsApp's voice and video calls, optionally between two dates.",
         inputSchema: object(properties: [
             "from_date": fromDate,
             "to_date": toDate,
@@ -344,11 +262,7 @@ public enum ToolCatalog {
     static let locationSharing = Tool(
         name: locationSharingName,
         title: "List live-location sharing",
-        description: """
-            Lists live-location sharing. The coordinates sit in a binary field that this server does not decode. \(liveReadNote)
-
-            Returns \(Configuration.defaultLimit) rows to a page, as one list: first the sessions you started (chat, when, when they end), newest first, then who they were shared with, latest expiry first.
-            """,
+        description: "Lists live-location sharing sessions started by the person and shared with them.",
         inputSchema: object(properties: [
             "limit": limit("rows", range: Configuration.limitRange, default: Configuration.defaultLimit),
             "offset": offset,
@@ -358,15 +272,9 @@ public enum ToolCatalog {
     static let labels = Tool(
         name: labelsName,
         title: "List labels",
-        description: """
-            Lists the WhatsApp Business labels or, with 'label_id', what carries one label. Labels exist only on accounts that use them. \(liveReadNote)
-
-            Returns \(Configuration.defaultLimit) rows to a page: the labels in WhatsApp's own order, each with its id, name, colour id and how many chats or contacts carry it, or what carries the label, newest first.
-            """,
+        description: "Lists WhatsApp Business labels, or what carries one label.",
         inputSchema: object(properties: [
-            "label_id": identifier(
-                "Optional label id, as whatsapp_list_labels without label_id returns it. Omit to list the labels.",
-                range: Configuration.labelIdentifierRange),
+            "label_id": identifier("ID of one label, to list what carries it.", range: Configuration.labelIdentifierRange),
             "limit": limit("rows", range: Configuration.limitRange, default: Configuration.defaultLimit),
             "offset": offset,
         ]),
@@ -375,15 +283,9 @@ public enum ToolCatalog {
     static let addressBook = Tool(
         name: addressBookName,
         title: "Search WhatsApp's address book",
-        description: """
-            Looks up people in WhatsApp's own copy of your address book, by name: full, given and last name, business name, phone number, LID, WhatsApp id, username and 'about' text. Matching ignores case and accents. It is WhatsApp's own table and can disagree with any other address book. \(liveReadNote)
-
-            Returns \(Configuration.defaultLimit) entries to a page.
-            """,
+        description: "Looks up people in WhatsApp's own copy of the address book.",
         inputSchema: object(properties: [
-            "name": string(
-                "Optional text to match against the names, phone number, LID, WhatsApp id, "
-                    + "username and 'about' text."),
+            "name": string("Text to match against names, phone number, LID, WhatsApp ID, username and 'about' text."),
             "limit": limit("entries", range: Configuration.limitRange, default: Configuration.defaultLimit),
             "offset": offset,
         ]),
@@ -392,14 +294,10 @@ public enum ToolCatalog {
     static let lidLookup = Tool(
         name: lidLookupName,
         title: "Look up a LID or phone number",
-        description: """
-            Looks up one …@lid address or one phone number in WhatsApp's LID and extended-chat databases. Finding nothing means that WhatsApp stored no pairing for that value on this Mac, not that none exists; the coverage of these tables has not been measured. \(liveReadNote)
-
-            Returns \(Configuration.defaultLimit) records to a page, table by table: every pairing and name WhatsApp recorded for the value, each labelled with the table it came from.
-            """,
+        description: "Looks up the pairings WhatsApp stored for a LID address or a phone number.",
         inputSchema: object(
             properties: [
-                "value": string("A LID (with or without @lid) or a phone number (digits)."),
+                "value": string("A LID, with or without @lid, or a phone number in digits."),
                 "limit": limit("records", range: Configuration.limitRange, default: Configuration.defaultLimit),
                 "offset": offset,
             ], required: ["value"]),
@@ -408,13 +306,9 @@ public enum ToolCatalog {
     static let channels = Tool(
         name: channelsName,
         title: "List channels",
-        description: """
-            Lists the WhatsApp channels this Mac knows about, by name; matching on the name ignores case and accents. \(liveReadNote)
-
-            Returns \(Configuration.defaultLimit) channels to a page, each with its address, its name and who added it.
-            """,
+        description: "Lists the WhatsApp channels this Mac knows about.",
         inputSchema: object(properties: [
-            "name": string("Optional text to match against the channel name."),
+            "name": string("Text to match against the channel name."),
             "limit": limit("channels", range: Configuration.limitRange, default: Configuration.defaultLimit),
             "offset": offset,
         ]),
@@ -424,29 +318,13 @@ public enum ToolCatalog {
     private static let databaseProperty: Value = .object([
         "type": .string("string"),
         "enum": .array(AllowedDatabase.allCases.map { .string($0.rawValue) }),
-        "description": .string(
-            "Which of WhatsApp's databases to read: one of the \(AllowedDatabase.allCases.count) the sandbox entitlement names. "
-                + "The folder also holds encryption keys, which macOS keeps closed."),
+        "description": .string("Which of WhatsApp's databases to read."),
     ])
-
-    private static let liveDatabaseNote = """
-        Reads the database live, through WhatsApp's write-ahead log, so the newest rows \
-        are included; the answer says when it was read. Only the tables the database \
-        itself declares can be read — not SQLite's internal ones, such as raw pages. It \
-        reaches only the \(AllowedDatabase.allCases.count) databases of the db argument: the app \
-        sandbox's entitlement names those files and their -wal and -shm files and nothing \
-        else of WhatsApp's folder, so macOS keeps key material (enc-key.dat, Axolotl*.sqlite) \
-        out of reach, whatever is asked.
-        """
 
     static let dbTables = Tool(
         name: dbTablesName,
         title: "List database tables",
-        description: """
-            Lists the tables and views of one of WhatsApp's local databases (chat store, contacts, call history, labels, locations, stickers, status, channels and the rest). \(liveDatabaseNote)
-
-            Returns \(Configuration.defaultTableLimit) names to a page, by name, with no rows.
-            """,
+        description: "Lists the tables and views of one of WhatsApp's local databases.",
         inputSchema: object(
             properties: [
                 "db": databaseProperty,
@@ -460,15 +338,11 @@ public enum ToolCatalog {
     static let dbSchema = Tool(
         name: dbSchemaName,
         title: "Read database schema",
-        description: """
-            Reads the CREATE statements of one database, or of one table and its indexes with 'table'. The schema is WhatsApp's own and undocumented. \(liveDatabaseNote)
-
-            Returns \(Configuration.defaultSchemaLimit) statements to a page, tables first, then views, then indexes, each whole, with no rows.
-            """,
+        description: "Reads the CREATE statements of one WhatsApp database, or of one table.",
         inputSchema: object(
             properties: [
                 "db": databaseProperty,
-                "table": string("Optional table or view name from whatsapp_list_db_tables. Omit for everything."),
+                "table": string("Name of one table or view; omitted, the whole database."),
                 "limit": limit(
                     "statements", range: Configuration.schemaLimitRange,
                     default: Configuration.defaultSchemaLimit),
@@ -479,13 +353,7 @@ public enum ToolCatalog {
     static let dbQuery = Tool(
         name: dbQueryName,
         title: "Query a database",
-        description: """
-            Runs one SELECT (or WITH … SELECT) statement against one of WhatsApp's databases. A long-running statement is stopped. Column names are WhatsApp's and change between versions. \(liveDatabaseNote)
-
-            Returns \(Configuration.defaultQueryLimit) rows to a page, fewer when they are wide, in the statement's own order, as tab-separated text, with a blob shown as its size and every value cut to at most \(Configuration.cellWidth) characters, fewer when the statement names many columns.
-
-            Refuses anything else: a second statement, ATTACH, PRAGMA, and any statement that would change data.
-            """,
+        description: "Runs one SELECT statement on one of WhatsApp's databases.",
         inputSchema: object(
             properties: [
                 "db": databaseProperty,
