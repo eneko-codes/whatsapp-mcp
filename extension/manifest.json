@@ -85,7 +85,7 @@
       "description": "Looks up people in WhatsApp's own copy of your address book: names, business name, phone number, LID, username and about text."
     },
     {
-      "name": "whatsapp_lookup_lid",
+      "name": "whatsapp_get_lid_pairings",
       "description": "Given a LID or phone number, returns every pairing and name WhatsApp recorded for it, each labelled with the table it came from."
     },
     {

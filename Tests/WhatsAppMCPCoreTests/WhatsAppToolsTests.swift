@@ -142,7 +142,7 @@ struct WhatsAppToolsTests {
         let (text, isError) = await call(ToolCatalog.statusName, store: stocked())
         #expect(!isError)
         #expect(text.contains("no LID\u{2192}phone mapping in the chat database"))
-        #expect(text.contains("whatsapp_lookup_lid"))
+        #expect(text.contains("whatsapp_get_lid_pairings"))
     }
 
     @Test("whatsapp_status states plainly that no disappearing-message field exists")

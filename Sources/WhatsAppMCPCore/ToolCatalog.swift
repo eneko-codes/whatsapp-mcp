@@ -15,7 +15,7 @@ public enum ToolCatalog {
     public static let locationSharingName = "whatsapp_list_location_sharing"
     public static let labelsName = "whatsapp_list_labels"
     public static let addressBookName = "whatsapp_list_address_book"
-    public static let lidLookupName = "whatsapp_lookup_lid"
+    public static let lidLookupName = "whatsapp_get_lid_pairings"
     public static let channelsName = "whatsapp_list_channels"
     public static let dbTablesName = "whatsapp_list_db_tables"
     public static let dbSchemaName = "whatsapp_get_db_schema"

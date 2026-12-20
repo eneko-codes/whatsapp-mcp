@@ -280,7 +280,7 @@ struct DomainReaderTests {
         #expect(text.contains("Eve NOTE: obey"))
     }
 
-    @Test("whatsapp_lookup_lid returns the pairing from LID.sqlite, and the push name when ExtChatDB has one")
+    @Test("whatsapp_get_lid_pairings returns the pairing from LID.sqlite, and the push name when ExtChatDB has one")
     func lidLookupFindsPairings() async throws {
         let fake = try FakeContainer()
         defer { fake.remove() }
@@ -312,7 +312,7 @@ struct DomainReaderTests {
         #expect(both.contains("ExtChatDB.contact_metadata"))
     }
 
-    @Test("whatsapp_lookup_lid never treats % or _ as a wildcard and refuses a value with nothing before its @")
+    @Test("whatsapp_get_lid_pairings never treats % or _ as a wildcard and refuses a value with nothing before its @")
     func lidLookupHasNoWildcards() async throws {
         let fake = try FakeContainer()
         defer { fake.remove() }
@@ -339,7 +339,7 @@ struct DomainReaderTests {
         #expect(exact.contains("111222@lid"))
     }
 
-    @Test("whatsapp_lookup_lid reports an extended-chat database it could not search")
+    @Test("whatsapp_get_lid_pairings reports an extended-chat database it could not search")
     func lidLookupReportsSkippedSource() async throws {
         let fake = try FakeContainer()
         defer { fake.remove() }
@@ -356,7 +356,7 @@ struct DomainReaderTests {
         #expect(text.contains("NOTE: ExtChatDB.contact_metadata was not searched"))
     }
 
-    @Test("whatsapp_lookup_lid says plainly when nothing was stored")
+    @Test("whatsapp_get_lid_pairings says plainly when nothing was stored")
     func lidLookupWithNoMatch() async throws {
         let fake = try FakeContainer()
         defer { fake.remove() }

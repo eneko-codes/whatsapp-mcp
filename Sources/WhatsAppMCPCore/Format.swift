@@ -80,7 +80,7 @@ public struct Format: Sendable {
         lines.append("")
         lines.append("NOT IN THIS DATABASE · things WhatsApp does not store locally")
         lines.append("  no LID→phone mapping in the chat database: a …@lid sender with no profile name stays "
-                    + "a LID there. whatsapp_lookup_lid reads separate pairing tables whose coverage is not measured")
+                    + "a LID there. whatsapp_get_lid_pairings reads separate pairing tables whose coverage is not measured")
         lines.append("  no disappearing-message setting or TTL, per chat or per message")
         lines.append("  no recoverable text for a deleted message, and no link to what it replaced")
         lines.append("  no meaning for a delivery code: the number is stored, the wording is not")
