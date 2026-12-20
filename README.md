@@ -25,7 +25,7 @@ Not affiliated with or endorsed by WhatsApp or Meta.
 | `whatsapp_list_location_sharing` | read | Live-location sharing. |
 | `whatsapp_list_labels` | read | Business labels, and what carries one. |
 | `whatsapp_list_address_book` | read | WhatsApp's own copy of the address book. |
-| `whatsapp_lookup_lid` | read | The pairings WhatsApp stored for a LID or a phone number. |
+| `whatsapp_get_lid_pairings` | read | The pairings WhatsApp stored for a LID or a phone number. |
 | `whatsapp_list_channels` | read | Channels. |
 | `whatsapp_list_db_tables`, `whatsapp_get_db_schema`, `whatsapp_query_db` | read | The tables, the schema and one `SELECT` of any of the 15 databases named by the `db` argument. |
 
@@ -70,7 +70,7 @@ Run: the entitlement form (a literal file, a folder ending in a slash) against i
 
 Not run: anything against WhatsApp's real folder, the hand-given Files & Folders grant, and `whatsapp_export_media` against the real `~/Downloads`.
 
-- No LID-to-phone mapping exists in the chat database; `whatsapp_lookup_lid` may find a pairing elsewhere, or nothing.
+- No LID-to-phone mapping exists in the chat database; `whatsapp_get_lid_pairings` may find a pairing elsewhere, or nothing.
 - A transaction WhatsApp has not committed is not visible.
 - `whatsapp_query_db` cannot use SQLite's virtual tables or table-valued functions, because they are not tables the database declares.
 - Status updates have no tool: their database's structure could not be verified.

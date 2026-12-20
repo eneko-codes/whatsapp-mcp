@@ -68,7 +68,7 @@ struct AccessAndLogTests {
         let handler = WhatsAppMCPServer.handler(
             tools: WhatsAppTools(store: store, calendar: Fixtures.calendar), log: { line in lines.withLock { $0.append(line) } })
         let answer = await handler.respond(
-            to: #"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"\#(name)","arguments":\#(arguments)}}"#) ?? ""
+            to: #"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}},"name":"\#(name)","arguments":\#(arguments)}}"#) ?? ""
         return (lines.withLock { $0 }, answer)
     }
 

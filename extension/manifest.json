@@ -34,75 +34,75 @@
   "tools": [
     {
       "name": "whatsapp_status",
-      "description": "Reports whether WhatsApp's local database can be read, how much is in it, what WhatsApp does not store locally at all, and exactly what to do about anything missing. Reads no messages."
+      "description": "Checks whether WhatsApp's local database can be read and reports what it holds."
     },
     {
       "name": "whatsapp_list_chats",
-      "description": "Lists conversations a page at a time, latest activity first, with their id, kind, unread count, how many messages are stored, and when the last one arrived."
+      "description": "Lists WhatsApp chats, optionally by name or kind, with archived and hidden ones on request."
     },
     {
       "name": "whatsapp_get_chat",
-      "description": "Returns a page of messages from one chat, newest first by default, between two dates if asked, each line saying who sent it and what the message is — text, a photo, a voice note with its length, a sticker, a location, a link, a group event, or a deletion."
+      "description": "Reads the messages of one chat, optionally between two dates."
     },
     {
       "name": "whatsapp_search",
-      "description": "Finds messages whose text contains a phrase, across every chat or within one. Matching ignores case and accents, so \"angel\" finds \"Ángel\". With starred_only the phrase can be left out to list every starred message."
+      "description": "Finds messages whose text contains a phrase, across every chat or within one."
     },
     {
       "name": "whatsapp_get_message",
-      "description": "Everything this database holds about one message, whole, a window at a time: mentions, both timestamps, an attachment's path, size, length, author and WhatsApp URL, a shared contact's full vCard, a link preview, a group event's actor and subject, the message it replies to, who reacted with which emoji, and the raw delivery and error codes."
+      "description": "Reads everything the database holds about one message."
     },
     {
       "name": "whatsapp_list_media",
-      "description": "Lists what was shared rather than said: photos, videos, GIFs, stickers, voice notes, audio files, documents, shared locations and shared contact cards, with the message id each belongs to and the file's path on this Mac when it is here."
+      "description": "Lists the photos, videos, voice notes, documents and other attachments shared in chats."
     },
     {
       "name": "whatsapp_get_group",
-      "description": "What this server can read about a group: when it was created and by whom, when its name last changed, and its member rows a page at a time, with address, resolved name and admin flag."
+      "description": "Reads the creation and naming details and the members of one group chat."
     },
     {
       "name": "whatsapp_get_media",
-      "description": "Facts about the file behind one attachment: its real path, MIME type, exact size, and the chat, sender and date. Says plainly when the file is not on this Mac."
+      "description": "Reads the facts about the file behind one attachment."
     },
     {
       "name": "whatsapp_export_media",
-      "description": "Copies the files behind attachments from WhatsApp's Message folder directly into ~/Downloads, keeping each file's name and adding a number when it is taken, never overwriting. Names the attachments whose file is not on this Mac."
+      "description": "Copies the files behind attachments into ~/Downloads."
     },
     {
       "name": "whatsapp_list_calls",
-      "description": "Lists voice and video calls from WhatsApp's call history: when, how long, direction, missed or not, video or voice, group and participants. The outcome is the stored number, not a guessed meaning."
+      "description": "Lists WhatsApp's voice and video calls, optionally between two dates."
     },
     {
       "name": "whatsapp_list_location_sharing",
-      "description": "Lists live-location sharing sessions you started and who they were shared with. Coordinates are not decoded."
+      "description": "Lists live-location sharing sessions started by the person and shared with them."
     },
     {
       "name": "whatsapp_list_labels",
-      "description": "Lists WhatsApp Business labels and how many chats or contacts carry each; with a label id, lists what carries it."
+      "description": "Lists WhatsApp Business labels, or what carries one label."
     },
     {
       "name": "whatsapp_list_address_book",
-      "description": "Looks up people in WhatsApp's own copy of your address book: names, business name, phone number, LID, username and about text."
+      "description": "Looks up people in WhatsApp's own copy of the address book."
     },
     {
-      "name": "whatsapp_lookup_lid",
-      "description": "Given a LID or phone number, returns every pairing and name WhatsApp recorded for it, each labelled with the table it came from."
+      "name": "whatsapp_get_lid_pairings",
+      "description": "Looks up the pairings WhatsApp stored for a LID address or a phone number."
     },
     {
       "name": "whatsapp_list_channels",
-      "description": "Lists WhatsApp channels this Mac knows about: address, name and who added it."
+      "description": "Lists the WhatsApp channels this Mac knows about."
     },
     {
       "name": "whatsapp_list_db_tables",
-      "description": "Lists the tables and views in one of WhatsApp's local databases (chat store, contacts, call history, labels, locations, stickers, status, channels and the rest). Names only, no rows."
+      "description": "Lists the tables and views of one of WhatsApp's local databases."
     },
     {
       "name": "whatsapp_get_db_schema",
-      "description": "Returns the CREATE statements of one WhatsApp database, or of one table and its indexes. Structure only, no rows."
+      "description": "Reads the CREATE statements of one WhatsApp database, or of one table."
     },
     {
       "name": "whatsapp_query_db",
-      "description": "Runs one SELECT statement against one of WhatsApp's databases and returns the rows a page at a time. Anything that is not a single read-only SELECT is refused; values are clipped and long statements are stopped."
+      "description": "Runs one SELECT statement on one of WhatsApp's databases."
     }
   ],
   "compatibility": {
