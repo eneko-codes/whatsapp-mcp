@@ -72,6 +72,14 @@ struct AccessAndLogTests {
         return (lines.withLock { $0 }, answer)
     }
 
+    private func withoutWhatChangesWithEveryCall(_ line: String) throws -> String {
+        var fields = try #require(try JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])
+        for changesWithEveryCall in ["time", "milliseconds", "call"] {
+            #expect(fields.removeValue(forKey: changesWithEveryCall) != nil)
+        }
+        return String(decoding: try JSONSerialization.data(withJSONObject: fields), as: UTF8.self)
+    }
+
     private func store() -> FakeWhatsAppStore {
         let store = FakeWhatsAppStore()
         store.chatsValue = [
@@ -94,7 +102,7 @@ struct AccessAndLogTests {
         #expect(line.contains("text message in Robin Example, "))
         #expect(!line.contains("secret"))
         #expect(!line.contains("private text"))
-        #expect(!line.contains("600"))
+        #expect(try !withoutWhatChangesWithEveryCall(line).contains("600"))
     }
 
     @Test("A chat list names a chat by its name, and a chat named by a phone number by its kind")
@@ -104,7 +112,7 @@ struct AccessAndLogTests {
         let line = try #require(lines.last)
         #expect(line.contains("Robin Example"))
         #expect(line.contains("individual chat"))
-        #expect(!line.contains("600"))
+        #expect(try !withoutWhatChangesWithEveryCall(line).contains("600"))
         #expect(line.contains(#""identifier":"2""#))
     }
 
@@ -114,7 +122,7 @@ struct AccessAndLogTests {
         let line = try #require(lines.last)
         #expect(line.contains("ToolError.messageNotFound"))
         #expect(line.contains(#""outcome":"failed""#))
-        #expect(!line.contains("999"))
+        #expect(try !withoutWhatChangesWithEveryCall(line).contains("999"))
     }
 
     @Test("The database tools log the database, never the statement")
