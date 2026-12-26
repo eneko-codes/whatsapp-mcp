@@ -33,7 +33,7 @@ Only `whatsapp_export_media` writes, so it can be switched off alone. What is in
 
 ## What it can reach
 
-The server runs inside the App Sandbox. `Resources/entitlements.plist` names, under `/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/`, the 15 database files its tools read, each with its `-wal` and `-shm` file, and the folder `Message/Media/`, all read-only. It names no other file of WhatsApp's folder, so the sandbox keeps `enc-key.dat`, `Axolotl*.sqlite` and every other file out of reach, whatever a tool is asked or a stored path says. `RepositoryTests` and `AccessAndLogTests` keep the list equal to `AllowedDatabase`.
+The server runs inside the App Sandbox. `Resources/entitlements.plist` names, under `/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/`, the 15 database files its tools read, each with its `-wal` and `-shm` file, and the folder `Message/Media/`, all read-only. It names no other file of WhatsApp's folder, so the sandbox keeps `enc-key.dat`, `Axolotl*.sqlite` and every other file out of reach, whatever a tool is asked or a stored path says. `AccessAndLogTests` keeps the list equal to `AllowedDatabase`.
 
 `whatsapp_list_db_tables`, `whatsapp_get_db_schema` and `whatsapp_query_db` therefore reach only what the entitlement allows: the 15 databases of their `db` argument. They read the tables a database declares, through its write-ahead log, with one `SELECT`; `blockedReads` additionally refuses key columns and raw protocol queues.
 
