@@ -2,6 +2,8 @@ import Foundation
 
 public enum ToolCatalog {
 
+    static let prefix = "whatsapp"
+
     public static let statusName = "whatsapp_status"
     public static let chatsName = "whatsapp_list_chats"
     public static let chatGetName = "whatsapp_get_chat"
@@ -22,7 +24,10 @@ public enum ToolCatalog {
     public static let dbQueryName = "whatsapp_query_db"
 
     public static func all() -> [Tool] {
-        [status, chats, chatGet, search, messageGet, groupGet, media, mediaGet, mediaExport, calls, locationSharing, labels, addressBook, lidLookup, channels, dbTables, dbSchema, dbQuery]
+        [
+            ChosenFolders.tool(prefix: prefix),
+            status, chats, chatGet, search, messageGet, groupGet, media, mediaGet, mediaExport, calls, locationSharing, labels, addressBook, lidLookup, channels, dbTables, dbSchema, dbQuery,
+        ]
     }
 
 
@@ -231,8 +236,8 @@ public enum ToolCatalog {
 
     static let mediaExport = Tool(
         name: mediaExportName,
-        title: "Export attachments to Downloads",
-        description: "Copies the files behind attachments into ~/Downloads.",
+        title: "Export attachments to the chosen folder",
+        description: "Copies the files behind attachments into the chosen folder.",
         inputSchema: object(
             properties: [
                 "message_ids": .object([

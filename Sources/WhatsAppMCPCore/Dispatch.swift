@@ -102,7 +102,7 @@ public struct WhatsAppTools: ToolHandler {
             return ToolReply(
                 format.status(
                     store.databaseInfo(), availability: store.availability(),
-                    binaryPath: Self.binaryPath), objects: [])
+                    binaryPath: Self.binaryPath, folders: exporter?.folders ?? .shared), objects: [])
         }
 
         switch name {
@@ -283,6 +283,7 @@ public struct WhatsAppTools: ToolHandler {
         guard let exporter else {
             throw ToolError.mediaProblem("Exporting is not configured in this server.")
         }
+        let destination = try exporter.destination()
 
         var sources: [(message: Message, attachment: Attachment, url: URL, facts: MediaFiles.FileFacts)] = []
         var missing: [(message: Message, attachment: Attachment)] = []
@@ -306,7 +307,7 @@ public struct WhatsAppTools: ToolHandler {
                 break
             }
             do {
-                let copy = try exporter.export(source.url, byteCount: source.facts.byteCount)
+                let copy = try exporter.export(source.url, into: destination, byteCount: source.facts.byteCount)
                 exported.append(
                     ExportedMedia(
                         message: source.message, attachment: source.attachment, url: copy,
@@ -317,13 +318,12 @@ public struct WhatsAppTools: ToolHandler {
             }
         }
         if exported.isEmpty, case .failed(let id, let error)? = stop {
-            throw error == .destinationDenied
-                ? ToolError.downloadsDenied
-                : ToolError.mediaProblem(format.exportFailure(id: id, error))
+            if case .destinationDenied(let refusal) = error { throw ToolError.destinationDenied(refusal: refusal) }
+            throw ToolError.mediaProblem(format.exportFailure(id: id, error))
         }
         return ToolReply(
             format.mediaExport(
-                exported, missing: missing,
+                exported, to: destination, missing: missing,
                 notReached: sources.dropFirst(exported.count).map(\.message.id), stop: stop,
                 notices: arguments.notices),
             objects: exported.map { names.attachment($0.message) })
