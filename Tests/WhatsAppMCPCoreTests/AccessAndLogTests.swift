@@ -39,11 +39,12 @@ struct AccessAndLogTests {
         }
     }
 
-    @Test("Write access is the log folder, and Downloads through its own entitlement")
-    func writesAreTheLogAndDownloads() throws {
+    @Test("Write access is the log folder, and the folders the person chooses")
+    func writesAreTheLogAndTheChosenFolders() throws {
         let granted = try entitlements()
         #expect(granted["com.apple.security.temporary-exception.files.home-relative-path.read-write"] as? [String] == ["/Library/Logs/codes.eneko.mcp/"])
-        #expect(granted["com.apple.security.files.downloads.read-write"] as? Bool == true)
+        #expect(granted["com.apple.security.files.user-selected.read-write"] as? Bool == true)
+        #expect(granted["com.apple.security.files.downloads.read-write"] == nil)
         #expect(granted["com.apple.security.temporary-exception.files.absolute-path.read-only"] == nil)
     }
 

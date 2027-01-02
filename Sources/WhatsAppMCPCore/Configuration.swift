@@ -49,10 +49,6 @@ public struct Configuration: Sendable, Equatable {
 
     public var databasePath: String = Configuration.defaultDatabasePath
 
-    public static var downloadsDirectory: URL {
-        UserHome.url.appendingPathComponent("Downloads", isDirectory: true)
-    }
-
     public init() {}
 
     public var containerDirectory: URL {

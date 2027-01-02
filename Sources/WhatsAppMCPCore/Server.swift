@@ -3,7 +3,7 @@ import Foundation
 public enum WhatsAppMCPServer {
 
     public static let name = "whatsapp-mcp"
-    public static let version = "2.0.1"
+    public static let version = "3.0.0"
 
     public static func run(configuration: Configuration) async {
         let databases = ContainerDatabases(containerDirectory: configuration.containerDirectory)
@@ -12,7 +12,7 @@ public enum WhatsAppMCPServer {
             explorer: LiveDatabaseExplorer(databases: databases),
             reader: LiveDomainReader(databases: databases),
             mediaFiles: MediaFiles(containerDirectory: configuration.containerDirectory),
-            exporter: MediaExporter(destination: Configuration.downloadsDirectory))
+            exporter: MediaExporter())
         Diagnostics.started(version: version)
         await serveStandardStreams(
             handler: handler(tools: tools, log: CallLog(server: name).append))
@@ -23,6 +23,6 @@ public enum WhatsAppMCPServer {
     ) -> MCPHandler {
         MCPHandler(
             name: name, version: version,
-            catalog: ToolCatalog.all(), tools: tools, log: log)
+            catalog: ToolCatalog.all(), tools: FolderChoosing(tools, server: name), log: log)
     }
 }

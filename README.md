@@ -1,6 +1,6 @@
 # whatsapp-mcp
 
-A local MCP server, written in Swift, that gives Claude read access to WhatsApp on this Mac and copies attachments into `~/Downloads`. It never changes WhatsApp's data and has no route to a network.
+A local MCP server, written in Swift, that gives Claude read access to WhatsApp on this Mac and copies attachments into a folder you choose. It never changes WhatsApp's data and has no route to a network.
 
 No Apple framework covers WhatsApp: the app has no scripting dictionary and no App Intents metadata. This server therefore reads WhatsApp's private storage, its SQLite databases and the media files of its attachments, which is a declared exception to using native interfaces only. Removing those databases removes the whole server.
 
@@ -13,6 +13,7 @@ Not affiliated with or endorsed by WhatsApp or Meta.
 | Tool | Effect | What it reads or does |
 |---|---|---|
 | `whatsapp_status` | read | Whether the chat database can be read, and the steps when macOS refuses. |
+| `whatsapp_choose_folder` | update | Opens the macOS folder panel, where you choose the folders the server may use. |
 | `whatsapp_list_chats` | read | Conversations. |
 | `whatsapp_get_chat` | read | The messages of one chat. |
 | `whatsapp_search` | read | Messages whose text contains a phrase, or starred messages. |
@@ -20,7 +21,7 @@ Not affiliated with or endorsed by WhatsApp or Meta.
 | `whatsapp_list_media` | read | Attachments, locations and contact cards that were shared. |
 | `whatsapp_get_group` | read | A group's dates and member rows. |
 | `whatsapp_get_media` | read | The facts of the file behind one attachment. |
-| `whatsapp_export_media` | create | Copies attachment files into `~/Downloads`. |
+| `whatsapp_export_media` | create | Copies attachment files into the folder you chose last. |
 | `whatsapp_list_calls` | read | The call history. |
 | `whatsapp_list_location_sharing` | read | Live-location sharing. |
 | `whatsapp_list_labels` | read | Business labels, and what carries one. |
@@ -29,7 +30,7 @@ Not affiliated with or endorsed by WhatsApp or Meta.
 | `whatsapp_list_channels` | read | Channels. |
 | `whatsapp_list_db_tables`, `whatsapp_get_db_schema`, `whatsapp_query_db` | read | The tables, the schema and one `SELECT` of any of the 15 databases named by the `db` argument. |
 
-Only `whatsapp_export_media` writes, so it can be switched off alone. What is inside a file is not read here: the copy is read by path with apple-image-mcp, apple-pdf-mcp, apple-media-mcp or apple-speech-mcp.
+Only `whatsapp_export_media` writes files, so it can be switched off alone. What is inside a file is not read here: the copy is read by path with apple-image-mcp, apple-pdf-mcp, apple-media-mcp or apple-speech-mcp.
 
 ## What it can reach
 
@@ -37,7 +38,7 @@ The server runs inside the App Sandbox. `Resources/entitlements.plist` names, un
 
 `whatsapp_list_db_tables`, `whatsapp_get_db_schema` and `whatsapp_query_db` therefore reach only what the entitlement allows: the 15 databases of their `db` argument. They read the tables a database declares, through its write-ahead log, with one `SELECT`; `blockedReads` additionally refuses key columns and raw protocol queues.
 
-Writing is `~/Downloads` (`com.apple.security.files.downloads.read-write`), where each copy is staged under a hidden name and moved into place, never over an existing file, and the log folder.
+Writing is the folder you chose last, where each copy is staged under a hidden name and moved into place, never over an existing file, and the log folder. No folder of yours is written into the code or the entitlements: you choose it in the macOS folder panel that `whatsapp_choose_folder` opens, and until you do, `whatsapp_export_media` copies nothing and says so. A chosen folder is open to the server with everything inside it, so choose the narrowest one that serves. The choice is kept in the server's own sandbox container as a security-scoped bookmark and holds after a restart. To withdraw every choice, delete `chosen-folders.plist` from `~/Library/Containers/codes.eneko.whatsapp-mcp/Data/Library/Application Support` and restart Claude.
 
 macOS also protects another app's data until it is granted by hand. It answers a missing grant with a refusal and no dialog, and this server reports it as `ACCESS DENIED`, not as a missing file:
 
@@ -68,7 +69,7 @@ The tests use invented databases and files in temporary folders. A manual run ag
 
 Run: the entitlement form (a literal file, a folder ending in a slash) against invented files in a folder of its own with an ad hoc signed copy of the server: the databases, their `-wal` and `-shm` and the media folder opened, including the newest rows of a database with a live writer, and `enc-key.dat`, `Axolotl.sqlite` and a file beside the media folder were refused by macOS.
 
-Not run: anything against WhatsApp's real folder, the hand-given Files & Folders grant, and `whatsapp_export_media` against the real `~/Downloads`.
+Not run: anything against WhatsApp's real folder, the hand-given Files & Folders grant, and `whatsapp_export_media` into a folder chosen in the panel.
 
 - No LID-to-phone mapping exists in the chat database; `whatsapp_get_lid_pairings` may find a pairing elsewhere, or nothing.
 - A transaction WhatsApp has not committed is not visible.

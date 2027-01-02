@@ -8,12 +8,13 @@ private struct MediaFixture {
     var root: URL { directory.appendingPathComponent("Message") }
     var media: URL { root.appendingPathComponent("Media") }
     var outside: URL { directory.appendingPathComponent("outside") }
-    var downloads: URL { directory.appendingPathComponent("Downloads") }
+    var chosen: URL { directory.appendingPathComponent("Chosen") }
+    var exporter: MediaExporter { MediaExporter(folders: ChosenFolders(paths: [chosen.path], canWrite: true)) }
 
     init() throws {
         directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("whatsapp-media-\(UUID().uuidString)")
-        for folder in [media, outside, downloads] {
+        for folder in [media, outside, chosen] {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         }
     }
@@ -34,7 +35,7 @@ private struct MediaFixture {
     ) -> WhatsAppTools {
         WhatsAppTools(
             store: store, mediaFiles: MediaFiles(root: media),
-            exporter: MediaExporter(destination: downloads), calendar: Fixtures.calendar,
+            exporter: exporter, calendar: Fixtures.calendar,
             timeout: timeout, exportBudget: exportBudget)
     }
 
@@ -44,8 +45,8 @@ private struct MediaFixture {
         return url.path
     }
 
-    func downloaded() throws -> [String] {
-        try FileManager.default.contentsOfDirectory(atPath: downloads.path).sorted()
+    func exported() throws -> [String] {
+        try FileManager.default.contentsOfDirectory(atPath: chosen.path).sorted()
     }
 }
 
@@ -177,7 +178,7 @@ struct MediaToolsTests {
                 #expect(isError, "\(tool) opened \(path)")
                 #expect(text.contains("not inside WhatsApp's Message/Media folder"))
             }
-            #expect(try fixture.downloaded().isEmpty)
+            #expect(try fixture.exported().isEmpty)
         }
     }
 
@@ -235,7 +236,7 @@ struct MediaToolsTests {
     }
 
 
-    @Test("An export copies the file into Downloads under the name it has on disk")
+    @Test("An export copies the file into the chosen folder under the name it has on disk")
     func exportCopiesDirectly() async throws {
         let fixture = try MediaFixture()
         defer { fixture.remove() }
@@ -246,12 +247,12 @@ struct MediaToolsTests {
         let (text, isError) = await contents(
             fixture.tools(store), ToolCatalog.mediaExportName, ["message_ids": ids([10])])
         #expect(!isError, Comment(rawValue: text))
-        #expect(try fixture.downloaded() == ["photo.heic"])
-        let copy = fixture.downloads.appendingPathComponent("photo.heic")
+        #expect(try fixture.exported() == ["photo.heic"])
+        let copy = fixture.chosen.appendingPathComponent("photo.heic")
         #expect(try Data(contentsOf: copy) == bytes)
         #expect(try Data(contentsOf: URL(fileURLWithPath: path)) == bytes)
         #expect(text.contains(copy.resolvingSymlinksInPath().path) || text.contains(copy.path))
-        #expect(text.hasPrefix("1 exported to ~/Downloads"))
+        #expect(text.hasPrefix("1 exported to \(fixture.chosen.path)"))
     }
 
     @Test("An export never overwrites: a taken name gets a number before the extension")
@@ -259,7 +260,7 @@ struct MediaToolsTests {
         let fixture = try MediaFixture()
         defer { fixture.remove() }
         let path = try fixture.file("photo.heic", Data("new".utf8))
-        let existing = fixture.downloads.appendingPathComponent("photo.heic")
+        let existing = fixture.chosen.appendingPathComponent("photo.heic")
         try Data("mine".utf8).write(to: existing)
         let store = fixture.store([(10, Fixtures.attachment(.photo, path: path), nil)])
         let tools = fixture.tools(store)
@@ -269,10 +270,10 @@ struct MediaToolsTests {
                 tools, ToolCatalog.mediaExportName, ["message_ids": ids([10])])
             #expect(!isError, Comment(rawValue: text))
         }
-        #expect(try fixture.downloaded() == ["photo 2.heic", "photo 3.heic", "photo.heic"])
+        #expect(try fixture.exported() == ["photo 2.heic", "photo 3.heic", "photo.heic"])
         #expect(try Data(contentsOf: existing) == Data("mine".utf8))
         #expect(
-            try Data(contentsOf: fixture.downloads.appendingPathComponent("photo 3.heic"))
+            try Data(contentsOf: fixture.chosen.appendingPathComponent("photo 3.heic"))
                 == Data("new".utf8))
     }
 
@@ -292,9 +293,9 @@ struct MediaToolsTests {
         let (text, isError) = await contents(
             fixture.tools(store), ToolCatalog.mediaExportName, ["message_ids": ids([10, 11])])
         #expect(!isError, Comment(rawValue: text))
-        #expect(try fixture.downloaded() == ["IMG 2.jpg", "IMG.jpg"])
-        #expect(try Data(contentsOf: fixture.downloads.appendingPathComponent("IMG.jpg")) == Data("one".utf8))
-        #expect(try Data(contentsOf: fixture.downloads.appendingPathComponent("IMG 2.jpg")) == Data("two".utf8))
+        #expect(try fixture.exported() == ["IMG 2.jpg", "IMG.jpg"])
+        #expect(try Data(contentsOf: fixture.chosen.appendingPathComponent("IMG.jpg")) == Data("one".utf8))
+        #expect(try Data(contentsOf: fixture.chosen.appendingPathComponent("IMG 2.jpg")) == Data("two".utf8))
     }
 
     @Test("An id given twice is exported once")
@@ -306,7 +307,7 @@ struct MediaToolsTests {
         let (_, isError) = await contents(
             fixture.tools(store), ToolCatalog.mediaExportName, ["message_ids": ids([10, 10])])
         #expect(!isError)
-        #expect(try fixture.downloaded() == ["a.pdf"])
+        #expect(try fixture.exported() == ["a.pdf"])
     }
 
     @Test("Attachments that are not on this Mac are named by id and the rest is exported")
@@ -323,7 +324,7 @@ struct MediaToolsTests {
         #expect(!isError, Comment(rawValue: text))
         #expect(text.contains("1 not on this Mac"))
         #expect(text.contains("message 11 · "))
-        #expect(try fixture.downloaded() == ["a.pdf"])
+        #expect(try fixture.exported() == ["a.pdf"])
     }
 
     @Test("A wrong id refuses the whole call before any copy is made")
@@ -335,7 +336,7 @@ struct MediaToolsTests {
         let (text, isError) = await contents(
             fixture.tools(store), ToolCatalog.mediaExportName, ["message_ids": ids([10, 12])])
         #expect(isError, Comment(rawValue: text))
-        #expect(try fixture.downloaded().isEmpty)
+        #expect(try fixture.exported().isEmpty)
     }
 
     @Test("An empty list, too many ids and an unknown argument are refused")
@@ -359,7 +360,7 @@ struct MediaToolsTests {
             #expect(isError)
             #expect(text.contains(expected), Comment(rawValue: text))
         }
-        #expect(try fixture.downloaded().isEmpty)
+        #expect(try fixture.exported().isEmpty)
     }
 
     @Test("An export that runs out of budget names the ids it did not reach")
@@ -378,10 +379,10 @@ struct MediaToolsTests {
         #expect(!isError, Comment(rawValue: text))
         #expect(text.contains(Notice.partial(after: 0, things: "files", narrowBy: "message_ids")))
         #expect(text.contains("Not exported: 10, 11. Pass these message_ids again."))
-        #expect(try fixture.downloaded().isEmpty)
+        #expect(try fixture.exported().isEmpty)
     }
 
-    @Test("A call abandoned at its deadline starts no further copy and says to look in Downloads")
+    @Test("A call abandoned at its deadline starts no further copy and says to look in the folder")
     func exportPastTheDeadlineCopiesNothingMore() async throws {
         let fixture = try MediaFixture()
         defer { fixture.remove() }
@@ -393,9 +394,9 @@ struct MediaToolsTests {
             ["message_ids": ids([10])])
         #expect(isError)
         #expect(text.hasPrefix("The export did not finish within"), Comment(rawValue: text))
-        #expect(text.contains("Look in ~/Downloads before asking again"))
+        #expect(text.contains("Look in that folder, which whatsapp_status names, before asking again"))
         try await Task.sleep(for: .milliseconds(300))
-        #expect(try fixture.downloaded().isEmpty)
+        #expect(try fixture.exported().isEmpty)
     }
 
     @Test("The budget to start copies ends before the call is abandoned")
@@ -403,19 +404,19 @@ struct MediaToolsTests {
         #expect(Configuration.exportBudget < Configuration.callTimeout)
     }
 
-    @Test("A dangling link in Downloads is a taken name, not something to replace")
+    @Test("A dangling link in the chosen folder is a taken name, not something to replace")
     func exportKeepsADanglingLink() async throws {
         let fixture = try MediaFixture()
         defer { fixture.remove() }
         let path = try fixture.file("photo.heic", Data("new".utf8))
-        let link = fixture.downloads.appendingPathComponent("photo.heic")
+        let link = fixture.chosen.appendingPathComponent("photo.heic")
         let target = fixture.directory.appendingPathComponent("nowhere")
         try FileManager.default.createSymbolicLink(at: link, withDestinationURL: target)
         let store = fixture.store([(10, Fixtures.attachment(.photo, path: path), nil)])
         let (text, isError) = await contents(
             fixture.tools(store), ToolCatalog.mediaExportName, ["message_ids": ids([10])])
         #expect(!isError, Comment(rawValue: text))
-        #expect(try fixture.downloaded() == ["photo 2.heic", "photo.heic"])
+        #expect(try fixture.exported() == ["photo 2.heic", "photo.heic"])
         #expect(try FileManager.default.destinationOfSymbolicLink(atPath: link.path) == target.path)
     }
 
@@ -428,7 +429,7 @@ struct MediaToolsTests {
         let (text, isError) = await contents(
             fixture.tools(store), ToolCatalog.mediaExportName, ["message_ids": ids([10])])
         #expect(!isError, Comment(rawValue: text))
-        #expect(try fixture.downloaded() == ["ab.png"])
+        #expect(try fixture.exported() == ["ab.png"])
     }
 
     @Test("Only attachments that are gone: nothing is copied and it is not an error")
@@ -439,9 +440,9 @@ struct MediaToolsTests {
         let (text, isError) = await contents(
             fixture.tools(store), ToolCatalog.mediaExportName, ["message_ids": ids([11])])
         #expect(!isError, Comment(rawValue: text))
-        #expect(text.hasPrefix("0 exported to ~/Downloads"))
+        #expect(text.hasPrefix("0 exported to \(fixture.chosen.path)"))
         #expect(text.contains("1 not on this Mac"))
-        #expect(try fixture.downloaded().isEmpty)
+        #expect(try fixture.exported().isEmpty)
     }
 
     @Test("A copy that fails after others succeeded says how many were made and which ids remain")
@@ -452,14 +453,14 @@ struct MediaToolsTests {
         let done = ExportedMedia(
             message: Fixtures.message(id: 10, chatID: 1, chatName: "Robin", text: nil, body: .attachment(attachment)),
             attachment: attachment,
-            url: fixture.downloads.appendingPathComponent("a.pdf"),
+            url: fixture.chosen.appendingPathComponent("a.pdf"),
             facts: MediaFiles.FileFacts(mimeType: "application/pdf", byteCount: 3))
         let text = Format(calendar: Fixtures.calendar).mediaExport(
-            [done], missing: [], notReached: [11, 12],
-            stop: .failed(id: 11, .destinationDenied), notices: [])
+            [done], to: fixture.chosen, missing: [], notReached: [11, 12],
+            stop: .failed(id: 11, .destinationDenied(refusal: "macOS refused access.")), notices: [])
         #expect(text.contains("Stopped after 1 files. The attachment of message 11 was not exported: macOS refused"), Comment(rawValue: text))
         #expect(text.contains("Not exported: 11, 12. Pass these message_ids again."))
-        #expect(text.contains("1 exported to ~/Downloads"))
+        #expect(text.contains("1 exported to \(fixture.chosen.path)"))
     }
 
     @Test("MediaExporter numbers a name before its extension")
@@ -486,7 +487,7 @@ struct MediaToolsTests {
             ["message_ids": ids(messages.map(\.id))])
         #expect(!isError, Comment(rawValue: text))
         #expect(text.utf16.count <= ToolStandard.longestResult)
-        #expect(try fixture.downloaded().count == count)
+        #expect(try fixture.exported().count == count)
     }
 
     @Test("A copy whose size differs from the source is removed and reported")
@@ -495,25 +496,42 @@ struct MediaToolsTests {
         defer { fixture.remove() }
         let source = URL(fileURLWithPath: try fixture.file("a.pdf", Data("pdf".utf8)))
         #expect(throws: MediaExporter.ExportError.self) {
-            _ = try MediaExporter(destination: fixture.downloads).export(source, byteCount: 99)
+            _ = try fixture.exporter.export(source, into: fixture.chosen, byteCount: 99)
         }
-        #expect(try fixture.downloaded().isEmpty)
+        #expect(try fixture.exported().isEmpty)
+    }
+
+    @Test("With no folder chosen nothing is read or copied, and the error and the status name the tool that opens the panel")
+    func exportWithoutAFolder() async throws {
+        let fixture = try MediaFixture()
+        defer { fixture.remove() }
+        let path = try fixture.file("a.pdf", Data("pdf".utf8))
+        let store = fixture.store([(10, Fixtures.attachment(.document, path: path), nil)])
+        let tools = WhatsAppTools(
+            store: store, mediaFiles: MediaFiles(root: fixture.media),
+            exporter: MediaExporter(folders: ChosenFolders(paths: [], canWrite: true)), calendar: Fixtures.calendar)
+        let (text, isError) = await contents(tools, ToolCatalog.mediaExportName, ["message_ids": ids([10])])
+        #expect(isError && text == ChosenFolders.noneChosen(prefix: "whatsapp"), Comment(rawValue: text))
+        let (status, _) = await contents(tools, ToolCatalog.statusName, [:])
+        #expect(status.contains("No folder is chosen yet") && status.contains("whatsapp_choose_folder"))
+        let (chosen, _) = await contents(fixture.tools(store), ToolCatalog.statusName, [:])
+        #expect(chosen.contains("the folders the person chose: \(fixture.chosen.path)."))
     }
 
     @Test("A destination macOS will not let this server write to is a denial")
     func unwritableDestinationIsDenied() async throws {
         let fixture = try MediaFixture()
         defer {
-            chmod(fixture.downloads.path, 0o700)
+            chmod(fixture.chosen.path, 0o700)
             fixture.remove()
         }
         let path = try fixture.file("a.pdf", Data("pdf".utf8))
-        chmod(fixture.downloads.path, 0o500)
+        chmod(fixture.chosen.path, 0o500)
         let store = fixture.store([(10, Fixtures.attachment(.document, path: path), nil)])
         let (text, isError) = await contents(
             fixture.tools(store), ToolCatalog.mediaExportName, ["message_ids": ids([10])])
         #expect(isError)
-        #expect(text.contains("macOS refused to let this server write to ~/Downloads"), Comment(rawValue: text))
+        #expect(text.contains("Nothing was exported. macOS refused access to '\(ToolStandard.echo(fixture.chosen.path))'"), Comment(rawValue: text))
     }
 
     @Test("A destination that does not exist is a failure naming the path")
@@ -524,7 +542,7 @@ struct MediaToolsTests {
         let store = fixture.store([(10, Fixtures.attachment(.document, path: path), nil)])
         let tools = WhatsAppTools(
             store: store, mediaFiles: MediaFiles(root: fixture.root),
-            exporter: MediaExporter(destination: fixture.directory.appendingPathComponent("absent")),
+            exporter: MediaExporter(folders: ChosenFolders(paths: [fixture.directory.appendingPathComponent("absent").path], canWrite: true)),
             calendar: Fixtures.calendar)
         let (text, isError) = await contents(tools, ToolCatalog.mediaExportName, ["message_ids": ids([10])])
         #expect(isError)

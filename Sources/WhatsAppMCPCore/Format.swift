@@ -9,7 +9,7 @@ public struct Format: Sendable {
 
 
     public func status(
-        _ info: DatabaseInfo, availability: StoreAvailability, binaryPath: String
+        _ info: DatabaseInfo, availability: StoreAvailability, binaryPath: String, folders: ChosenFolders = .shared
     ) -> String {
         var lines = ["whatsapp-mcp \(WhatsAppMCPServer.version)"]
         lines.append("binary: \(binaryPath)")
@@ -74,8 +74,9 @@ public struct Format: Sendable {
         lines.append("This server never changes WhatsApp's data. It has no tool that sends, edits or")
         lines.append("deletes anything, and no way to reach any network. Reading a database does update")
         lines.append("its -shm index file, which SQLite uses to coordinate readers; it holds no messages.")
-        lines.append("The only thing it writes is a copy of an attachment in ~/Downloads, when")
+        lines.append("The only thing it writes is a copy of an attachment in the folder chosen last, when")
         lines.append("\(ToolCatalog.mediaExportName) is called. It never overwrites a file there.")
+        lines.append("\(folders.summary) \(ToolCatalog.prefix)\(ChosenFolders.toolSuffix) lets the person choose one.")
 
         lines.append("")
         lines.append("NOT IN THIS DATABASE · things WhatsApp does not store locally")
@@ -200,8 +201,8 @@ public struct Format: Sendable {
 
     func exportFailure(id: Int64, _ error: MediaExporter.ExportError) -> String {
         switch error {
-        case .destinationDenied:
-            return "The attachment of message \(id) was not exported: macOS refused to let this server write to ~/Downloads."
+        case .destinationDenied(let refusal):
+            return "The attachment of message \(id) was not exported: \(refusal)"
         case .failed(let reason, let path):
             return "The attachment of message \(id) was not exported to \(path): \(reason)"
         case .incomplete(let path):
@@ -210,7 +211,7 @@ public struct Format: Sendable {
     }
 
     public func mediaExport(
-        _ exported: [ExportedMedia], missing: [(message: Message, attachment: Attachment)],
+        _ exported: [ExportedMedia], to folder: URL, missing: [(message: Message, attachment: Attachment)],
         notReached: [Int64], stop: ExportStop?, notices: [String]
     ) -> String {
         var clips = ClippedFields()
@@ -234,7 +235,7 @@ public struct Format: Sendable {
                 " · title \(clips.clip($0, to: Configuration.titleWidth, field: "Title"))"
             } ?? ""
         }
-        var lines = ["\(exported.count) exported to ~/Downloads"]
+        var lines = ["\(exported.count) exported to \(folder.path)"]
         for media in exported {
             lines.append(
                 "message \(media.message.id) · \(MediaKind(media.attachment.kind).rawValue) · "

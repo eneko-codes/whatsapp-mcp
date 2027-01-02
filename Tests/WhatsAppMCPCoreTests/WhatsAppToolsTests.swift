@@ -540,11 +540,11 @@ struct WhatsAppToolsTests {
         #expect(isError)
     }
 
-    @Test("Every tool in the catalogue is read-only except the one that copies into Downloads")
+    @Test("Every tool in the catalogue is read-only except the one that copies attachments and the one that opens the folder panel")
     func everyToolIsReadOnly() {
         for tool in ToolCatalog.all() {
             #expect(
-                tool.annotations.readOnlyHint == (tool.name != ToolCatalog.mediaExportName),
+                tool.annotations.readOnlyHint == ![ToolCatalog.mediaExportName, "whatsapp_choose_folder"].contains(tool.name),
                 "\(tool.name) has the wrong readOnlyHint")
             #expect(tool.annotations.destructiveHint != true, "\(tool.name) claims to destroy")
             #expect(tool.annotations.openWorldHint != true, "\(tool.name) claims to leave this Mac")
