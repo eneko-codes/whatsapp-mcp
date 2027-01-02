@@ -42,6 +42,14 @@ struct RepositoryTests {
         #expect(found.isEmpty, "Delete these comments and say it in a name or a test: \(found)")
     }
 
+    @Test("The package requires macOS 27.3, the first that grants a single protected folder")
+    func minimumSystem() throws {
+        let package = try String(contentsOf: Self.root.appending(path: "Package.swift"), encoding: .utf8)
+        #expect(
+            package.contains("platforms: [.macOS(\"27.3\")]"),
+            "Keep platforms: [.macOS(\"27.3\")]: earlier systems can only grant the whole disk")
+    }
+
     @Test("No entitlement opens the whole disk, and the log folder is open")
     func entitlements() throws {
         let file = Self.root.appending(path: "Resources/entitlements.plist")

@@ -51,14 +51,13 @@ public struct Format: Sendable {
         }
         switch availability {
         case .accessDenied:
-            lines.append("  permission: DENIED by macOS — this server's program needs access to the folder:")
-            lines.append("    System Settings → Privacy & Security → Files & Folders → + → add the program on the")
-            lines.append("    `binary:` line above (if Claude Code or a terminal starts the server, that program")
-            lines.append("    instead), then, inside its entry, + → add only this folder:")
+            lines.append("  permission: DENIED by macOS, which does not ask: a person turns the access on:")
+            lines.append("    System Settings → Privacy & Security → Files & Folders → the program on the `binary:`")
+            lines.append("    line above (if Claude Code or a terminal starts the server, that program instead) →")
+            lines.append("    turn on \"Data shared by WhatsApp and affiliated apps\". It takes effect at once.")
+            lines.append("    If that entry is not there, add the program with +, then, inside its entry, + and only this folder:")
             lines.append("    \(Configuration.grantFolder)")
-            lines.append("    macOS shows it as \"Data shared by WhatsApp and affiliated apps\": keep that entry on.")
-            lines.append("    Before macOS 27.3, Full Disk Access instead, which grants the whole disk; then quit")
-            lines.append("    and reopen the app that starts the server. An ad-hoc rebuild or update is a new program: grant it again.")
+            lines.append("    An ad-hoc rebuild or update is a new program: turn it on again.")
         case .ready:
             lines.append("  permission: macOS allowed this server to read it")
         case .databaseMissing, .databaseUnreadable, .schemaUnexpected:
