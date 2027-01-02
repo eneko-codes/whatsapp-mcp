@@ -1,19 +1,24 @@
 import Foundation
 
 public struct MediaExporter: Sendable {
-    public let destination: URL
+    public let folders: ChosenFolders
 
-    public init(destination: URL) {
-        self.destination = destination
+    public init(folders: ChosenFolders = .shared) {
+        self.folders = folders
+    }
+
+    public func destination() throws -> URL {
+        guard let destination = folders.destination else { throw ToolError.noFolderChosen }
+        return destination
     }
 
     public enum ExportError: Error, Equatable {
-        case destinationDenied
+        case destinationDenied(refusal: String)
         case failed(reason: String, path: String)
         case incomplete(path: String)
     }
 
-    public func export(_ source: URL, byteCount: Int64) throws -> URL {
+    public func export(_ source: URL, into destination: URL, byteCount: Int64) throws -> URL {
         let name = source.lastPathComponent.displaySafe
         let staging = destination.appendingPathComponent(
             ".whatsapp-export-\(UUID().uuidString)", isDirectory: false)
@@ -21,7 +26,7 @@ public struct MediaExporter: Sendable {
             try FileManager.default.copyItem(at: source, to: staging)
         } catch {
             try? FileManager.default.removeItem(at: staging)
-            throw Self.classify(error, path: staging.path)
+            throw classify(error, path: staging.path, in: destination)
         }
         defer { try? FileManager.default.removeItem(at: staging) }
         guard let copied = try? MediaFiles.facts(of: staging), copied.byteCount == byteCount else {
@@ -37,18 +42,18 @@ public struct MediaExporter: Sendable {
             } catch let error as CocoaError where error.code == .fileWriteFileExists {
                 number += 1
             } catch {
-                throw Self.classify(error, path: target.path)
+                throw classify(error, path: target.path, in: destination)
             }
         }
     }
 
-    private static func classify(_ error: any Error, path: String) -> ExportError {
+    private func classify(_ error: any Error, path: String, in destination: URL) -> ExportError {
         let nsError = error as NSError
         if nsError.domain == NSCocoaErrorDomain, nsError.code == CocoaError.fileWriteNoPermission.rawValue {
-            return .destinationDenied
+            return .destinationDenied(refusal: folders.refusal(path: destination.path, prefix: ToolCatalog.prefix))
         }
         if nsError.domain == NSPOSIXErrorDomain, [Int(EPERM), Int(EACCES)].contains(nsError.code) {
-            return .destinationDenied
+            return .destinationDenied(refusal: folders.refusal(path: destination.path, prefix: ToolCatalog.prefix))
         }
         return .failed(reason: error.localizedDescription, path: path)
     }

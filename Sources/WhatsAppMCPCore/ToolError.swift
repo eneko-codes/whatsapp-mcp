@@ -6,7 +6,8 @@ public enum ToolError: Error, Equatable {
     case unknownArgument(name: String, tool: String, allowed: [String])
     case timedOut(seconds: Int)
     case exportTimedOut(seconds: Int)
-    case downloadsDenied
+    case destinationDenied(refusal: String)
+    case noFolderChosen
     case missingArgument(String)
     case badArgument(name: String, reason: String)
     case badDate(argument: String, value: String)
@@ -47,21 +48,22 @@ public enum ToolError: Error, Equatable {
         case .exportTimedOut(let seconds):
             return """
                 The export did not finish within \(seconds) seconds and was abandoned. Copies \
-                already made stay in ~/Downloads, and one still being written may yet finish. \
+                already made stay in the folder chosen last, and one still being written may yet finish. \
                 Nothing in WhatsApp was changed.
 
-                Look in ~/Downloads before asking again, because a second export makes a \
+                Look in that folder, which whatsapp_status names, before asking again, because a second export makes a \
                 second copy. Then pass fewer message_ids.
                 """
 
-        case .downloadsDenied:
+        case .destinationDenied(let refusal):
             return """
-                macOS refused to let this server write to ~/Downloads, so nothing was exported.
+                Nothing was exported. \(refusal)
 
-                Open System Settings → Privacy & Security → Files & Folders, find the program \
-                on the `binary:` line of whatsapp_status and allow Downloads Folder. If it is \
-                already allowed, check that you can save a file in ~/Downloads yourself.
+                Check too that you can save a file in that folder yourself.
                 """
+
+        case .noFolderChosen:
+            return ChosenFolders.noneChosen(prefix: ToolCatalog.prefix)
 
         case .missingArgument(let name):
             return "Missing required argument '\(name)'."

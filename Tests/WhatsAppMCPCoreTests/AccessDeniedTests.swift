@@ -167,7 +167,7 @@ struct AccessDeniedTests {
         ]
         let tools = WhatsAppTools(
             store: store, mediaFiles: MediaFiles(root: root),
-            exporter: MediaExporter(destination: directory.appendingPathComponent("Downloads")),
+            exporter: MediaExporter(folders: ChosenFolders(paths: [directory.appendingPathComponent("Chosen").path], canWrite: true)),
             calendar: Fixtures.calendar)
 
         for (tool, arguments) in [
