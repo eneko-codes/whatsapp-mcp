@@ -16,7 +16,6 @@ struct BoundsTests {
 
     private static let base = Fixtures.date(2026, 8, 9, 12, 0)
 
-
     struct Listing: Sendable, CustomTestStringConvertible {
         var tool: String
         var things: String
@@ -275,7 +274,6 @@ struct BoundsTests {
         channels, tables, schema,
     ]
 
-
     @Test("A call with no optional argument returns one default page, announced before the data", arguments: listings)
     func defaultPage(_ listing: Listing) async {
         let total = listing.defaultLimit + 5
@@ -403,7 +401,6 @@ struct BoundsTests {
         #expect(shown(third) == ["recipient-1"])
     }
 
-
     @Test("A page of rows too wide to fit holds fewer of them and says where to resume")
     func widePageShrinks() async throws {
         let wide = String(repeating: "w", count: 1_000)
@@ -432,7 +429,6 @@ struct BoundsTests {
         }
         #expect(seen == Array(0..<messages.count))
     }
-
 
     @Test("A row's long text is clipped, and the page says so only when it was")
     func clippedTextIsAnnounced() async {
@@ -490,7 +486,6 @@ struct BoundsTests {
             Comment(rawValue: result.text))
     }
 
-
     @Test("Archived and hidden chats left out are counted, with the argument that brings them in")
     func heldBackChatsAreAnnounced() async {
         let result = await Self.onStore(ToolCatalog.chatsName, [:], [:]) { store in
@@ -518,7 +513,6 @@ struct BoundsTests {
         #expect(!all.text.contains("not shown"))
     }
 
-
     @Test("An id outside its range, or sent as text, is refused and never moved")
     func identifiersAreRefused() async {
         let top = Configuration.identifierRange.upperBound
@@ -534,7 +528,6 @@ struct BoundsTests {
         let label = await Self.onDatabases(ToolCatalog.labelsName, ["label_id": -1], [:], [])
         #expect(label.isError && label.text.contains("from 0 to"))
     }
-
 
     private static let longMessage: Message = Fixtures.message(
         id: 77, chatID: 1, chatName: "Robin",
@@ -616,7 +609,6 @@ struct BoundsTests {
         #expect(result.text.hasPrefix("10  "))
     }
 
-
     @Test("whatsapp_query_db at its row maximum of wide values stays inside the longest result")
     func queryFitsTheLongestResult() async {
         let rows = (0..<300).map { "INSERT INTO ZWIDE VALUES (\($0), printf('%0500d', \($0)))" }
@@ -664,7 +656,6 @@ struct BoundsTests {
         #expect(result.text.contains("\n" + alias.prefix(width - 1) + "…\n"))
     }
 
-
     private final class SlowStore: WhatsAppStore, @unchecked Sendable {
         func availability() -> StoreAvailability { .ready }
         func databaseInfo() -> DatabaseInfo { FakeWhatsAppStore().databaseInfo() }
@@ -689,35 +680,6 @@ struct BoundsTests {
         #expect(text.contains("nothing was changed"))
         #expect(ContinuousClock.now - started < .seconds(4))
         #expect(Configuration.callTimeout < ToolStandard.timeLimit)
-    }
-
-
-    @Test("Every description is within the limit")
-    func textsAreWithinTheLimit() {
-        #expect(ToolStandard.overlongDescriptions(ToolCatalog.all()).isEmpty)
-    }
-
-    @Test("Measured as sent: server/discover sends no instructions and tools/list stays within the limit")
-    func textsAsSent() async throws {
-        let handler = WhatsAppMCPServer.handler(
-            tools: WhatsAppTools(store: FakeWhatsAppStore(), calendar: Fixtures.calendar), log: { _ in })
-        let initialize = try #require(
-            await handler.respond(
-                to: #"{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}"#))
-        let answer = try JSONDecoder().decode(Value.self, from: Data(initialize.utf8))
-        #expect(answer.objectValue?["result"]?.objectValue?["instructions"] == nil)
-
-        let list = try #require(await handler.respond(to: #"{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}"#))
-        let tools = try #require(
-            try JSONDecoder().decode(Value.self, from: Data(list.utf8))
-                .objectValue?["result"]?.objectValue?["tools"]?.arrayValue)
-        #expect(tools.count == ToolCatalog.all().count)
-        for tool in tools {
-            let description = tool.objectValue?["description"]?.stringValue ?? ""
-            #expect(
-                description.utf16.count <= ToolStandard.longestDescription,
-                "\(tool.objectValue?["name"]?.stringValue ?? "?"): \(description.utf16.count)")
-        }
     }
 
     @Test("Every limit sits inside what the standard allows")

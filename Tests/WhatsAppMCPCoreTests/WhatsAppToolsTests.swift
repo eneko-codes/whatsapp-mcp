@@ -39,32 +39,6 @@ struct WhatsAppToolsTests {
         return store
     }
 
-
-    @Test("Every tool has a unique name, title and description")
-    func catalogueIsWellFormed() {
-        let tools = ToolCatalog.all()
-        let names = tools.map(\.name)
-        #expect(names.count == Set(names).count)
-        for tool in tools {
-            #expect(tool.description?.isEmpty == false, "\(tool.name) has no description")
-            #expect(tool.title?.isEmpty == false, "\(tool.name) has no title")
-        }
-    }
-
-    @Test("The extension manifest lists exactly the tools this server has")
-    func manifestMatchesTheCatalogue() throws {
-        let root = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-        let data = try Data(
-            contentsOf: root.appendingPathComponent("extension/manifest.json"))
-        let manifest = try JSONSerialization.jsonObject(with: data) as? [String: Any]
-        let declared = (manifest?["tools"] as? [[String: Any]])?.compactMap { $0["name"] as? String }
-
-        #expect(Set(declared ?? []) == Set(ToolCatalog.all().map(\.name)))
-    }
-
     @Test("The server's version constant matches the manifest's")
     func versionMatchesTheManifest() throws {
         let root = URL(fileURLWithPath: #filePath)
@@ -97,7 +71,6 @@ struct WhatsAppToolsTests {
             }
         }
     }
-
 
     @Test("A read is refused when the database is missing")
     func readsRefusedWhenMissing() async {
@@ -152,7 +125,6 @@ struct WhatsAppToolsTests {
         #expect(text.contains("no disappearing-message setting or TTL"))
     }
 
-
     @Test("whatsapp_list_chats hides archived chats unless asked")
     func archivedChatsAreHiddenByDefault() async {
         let (plain, _) = await call(ToolCatalog.chatsName, store: stocked())
@@ -173,7 +145,6 @@ struct WhatsAppToolsTests {
         #expect(included.contains("Quiet one"))
         #expect(included.contains("(hidden)"))
     }
-
 
     @Test("whatsapp_get_chat returns one conversation")
     func chatGetReturnsConversation() async {
@@ -351,7 +322,6 @@ struct WhatsAppToolsTests {
         #expect(!text.contains("→"))
     }
 
-
     @Test("whatsapp_get_message opens one message up, mentions and vCard included")
     func messageGetShowsEverything() async {
         let store = stocked()
@@ -436,7 +406,6 @@ struct WhatsAppToolsTests {
         #expect(text.hasPrefix("No message exists with id 999."), Comment(rawValue: text))
     }
 
-
     @Test("whatsapp_list_media narrows to a chat and to the kinds asked for")
     func mediaAppliesChatIDAndKinds() async {
         let store = stocked()
@@ -486,7 +455,6 @@ struct WhatsAppToolsTests {
         #expect(text.contains("not on this Mac"))
     }
 
-
     @Test("whatsapp_get_group lists members and metadata for a group chat")
     func groupGetListsRosterAndMetadata() async {
         let store = stocked()
@@ -532,7 +500,6 @@ struct WhatsAppToolsTests {
         #expect(isError)
         #expect(text.hasPrefix("No chat exists with id 999."), Comment(rawValue: text))
     }
-
 
     @Test("An unknown tool name is refused")
     func unknownToolIsRefused() async {

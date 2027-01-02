@@ -40,15 +40,15 @@ The server runs inside the App Sandbox. `Resources/entitlements.plist` names, un
 
 Writing is the folder you chose last, where each copy is staged under a hidden name and moved into place, never over an existing file, and the log folder. No folder of yours is written into the code or the entitlements: you choose it in the macOS folder panel that `whatsapp_choose_folder` opens, and until you do, `whatsapp_export_media` copies nothing and says so. A chosen folder is open to the server with everything inside it, so choose the narrowest one that serves. The choice is kept in the server's own sandbox container as a security-scoped bookmark and holds after a restart. To withdraw every choice, delete `chosen-folders.plist` from `~/Library/Containers/codes.eneko.whatsapp-mcp/Data/Library/Application Support` and restart Claude.
 
-macOS also protects another app's data until it is granted by hand. It answers a missing grant with a refusal and no dialog, and this server reports it as `ACCESS DENIED`, not as a missing file:
+macOS also protects another app's data until you grant it. It answers a missing grant with a refusal and no dialog, which this server reports as `ACCESS DENIED`, not as a missing file, and the refused access adds an entry, turned off, to System Settings:
 
 1. System Settings → Privacy & Security → Files & Folders.
-2. Add with + the program that runs the server: `whatsapp-mcp` itself under Claude Desktop, the path being the `binary:` line of `whatsapp_status`; the terminal or app that starts it otherwise.
-3. Inside its entry, add only `~/Library/Group Containers/group.net.whatsapp.WhatsApp.shared`.
+2. Find the program that runs the server: `whatsapp-mcp` itself under Claude Desktop, the path being the `binary:` line of `whatsapp_status`; the terminal or app that starts it otherwise.
+3. Under it, turn on "Data shared by WhatsApp and affiliated apps". It takes effect at once.
 
-macOS records that folder as two entries: the folder itself and "Data shared by WhatsApp and affiliated apps". The second is the one macOS checks when the server opens WhatsApp's files (`kTCCServiceSystemPolicyAppDataDetailed`); the folder entry is not consulted and can be removed afterwards.
+If that entry is not there, add the program with + and, inside its entry, only the folder `~/Library/Group Containers/group.net.whatsapp.WhatsApp.shared`. macOS records that folder as two entries, the folder itself and "Data shared by WhatsApp and affiliated apps". The second is the one macOS checks when the server opens WhatsApp's files (`kTCCServiceSystemPolicyAppDataDetailed`); the folder entry is not consulted and can be removed afterwards. Do not use Full Disk Access, which opens the whole disk.
 
-Before macOS 27.3 there is no single folder to choose: Full Disk Access instead, which grants the whole disk. The grant belongs to the exact program, so a copy signed ad hoc needs it again after every rebuild.
+The grant belongs to the exact program, so a copy signed ad hoc needs it again after every rebuild.
 
 ## Log
 
@@ -56,7 +56,7 @@ Every call is logged, reads included, to `~/Library/Logs/codes.eneko.mcp/whatsap
 
 ## Install
 
-Requires macOS 27.0 or later, Xcode 27 and Swift 6, and WhatsApp for Mac installed and signed in. Run `./scripts/pack.sh`, which builds for Apple silicon, signs with the entitlements, takes WhatsApp's icon from the installed app (never committed) and writes `dist/whatsapp-mcp.mcpb`; open it with Claude. Set `MCPB_SIGN_IDENTITY` to a certificate to keep the permission across rebuilds. Releases carry the source only.
+Requires macOS 27.3 or later, Xcode 27 and Swift 6, and WhatsApp for Mac installed and signed in. Run `./scripts/pack.sh`, which builds for Apple silicon, signs with the entitlements, takes WhatsApp's icon from the installed app (never committed) and writes `dist/whatsapp-mcp.mcpb`; open it with Claude. Set `MCPB_SIGN_IDENTITY` to a certificate to keep the permission across rebuilds. Releases carry the source only.
 
 ```bash
 swift build
@@ -69,7 +69,9 @@ The tests use invented databases and files in temporary folders. A manual run ag
 
 Run: the entitlement form (a literal file, a folder ending in a slash) against invented files in a folder of its own with an ad hoc signed copy of the server: the databases, their `-wal` and `-shm` and the media folder opened, including the newest rows of a database with a live writer, and `enc-key.dat`, `Axolotl.sqlite` and a file beside the media folder were refused by macOS.
 
-Not run: anything against WhatsApp's real folder, the hand-given Files & Folders grant, and `whatsapp_export_media` into a folder chosen in the panel.
+Seen on macOS 27.3: the refused access added the entry "Data shared by WhatsApp and affiliated apps", turned off, and turning it on took effect at once.
+
+Not run: `whatsapp_export_media` into a folder chosen in the panel.
 
 - No LID-to-phone mapping exists in the chat database; `whatsapp_get_lid_pairings` may find a pairing elsewhere, or nothing.
 - A transaction WhatsApp has not committed is not visible.

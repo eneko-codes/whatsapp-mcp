@@ -155,23 +155,22 @@ public enum ToolError: Error, Equatable {
         macOS refused access to WhatsApp's data folder:
           \(path)
 
-        The file is there. Recent macOS versions protect another app's data until a person
-        grants it to the program that runs this server.
+        The file is there. macOS protects another app's data and does not ask about it: the
+        refused access adds an entry, turned off, to System Settings, and a person turns it on.
 
         To fix it:
           1. Open System Settings → Privacy & Security → Files & Folders.
-          2. Add with + the program that runs this server. Claude Desktop runs it through
+          2. Find the program that runs this server. Claude Desktop runs it through
              its own helper, so that is "whatsapp-mcp"; the exact path is on the `binary:`
              line of whatsapp_status. If something else starts it — Claude Code (its
              `claude` program) or a terminal — it is that program instead.
-          3. Inside its entry, click + again and add only this folder:
-             \(Configuration.grantFolder)
-          4. macOS shows it as "Data shared by WhatsApp and affiliated apps" beside the
-             folder. That entry is the one it checks: keep it turned on.
+          3. Under it, turn on "Data shared by WhatsApp and affiliated apps". It takes effect
+             at once.
 
-        Before macOS 27.3 there is no single folder to choose: add the program under Full Disk
-        Access instead, which grants the whole disk, then quit the app that starts the server
-        (Claude Desktop, or the one in step 2) and open it again.
+        If that entry is not there, add the program with +, then, inside its entry, + and only
+        this folder, and macOS adds the entry beside it:
+          \(Configuration.grantFolder)
+        Full Disk Access is not needed: it would open the whole disk.
 
         A copy of this server signed ad hoc is a new program to macOS after every rebuild:
         the grant given to the old one does not carry over, so repeat this after every update.

@@ -45,6 +45,29 @@ struct ChosenFoldersTests {
         #expect(ChosenFolders.adding(renewed, to: before) == [unreachable, other, renewed])
     }
 
+    @Test("A chosen folder is open again in a new process, and the last one chosen stays the destination", arguments: [true, false])
+    func rememberedFolders(canWrite: Bool) throws {
+        let base = URL.temporaryDirectory.appending(path: "remembered-\(UUID().uuidString)").resolvingSymlinksInPath()
+        defer { try? FileManager.default.removeItem(at: base) }
+        let folders = ["first", "second"].map { base.appending(path: $0) }
+        for folder in folders { try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) }
+        let file = base.appending(path: "state/chosen-folders.plist")
+        let chosen = ChosenFolders(file: file, canWrite: canWrite)
+        try chosen.remember([folders[0]])
+        try chosen.remember([folders[1]])
+
+        let restarted = ChosenFolders(file: file, canWrite: canWrite)
+        #expect(restarted.paths.isEmpty)
+        restarted.refresh()
+        #expect(restarted.paths == folders.map { $0.resolvingSymlinksInPath().path })
+        #expect(restarted.destination?.lastPathComponent == "second")
+
+        try FileManager.default.removeItem(at: folders[1])
+        let afterDeletion = ChosenFolders(file: file, canWrite: canWrite)
+        afterDeletion.refresh()
+        #expect(afterDeletion.paths == [folders[0].resolvingSymlinksInPath().path])
+    }
+
     @Test("Only the choosing tool opens the panel; every other call goes on to its tool")
     func passesOn() async {
         let handler = choosing { _ in .cancelled }
@@ -88,12 +111,17 @@ struct ChosenFoldersTests {
 
     @Test("A client that leaves is noticed, so its server does not stay behind with an open panel")
     func departure() throws {
-        let pipe = Pipe()
-        let reading = pipe.fileHandleForReading.fileDescriptor
+        var ends: [Int32] = [0, 0]
+        try #require(socketpair(AF_UNIX, SOCK_STREAM, 0, &ends) == 0)
+        let (reading, client) = (ends[0], ends[1])
+        defer {
+            close(reading)
+            close(client)
+        }
         #expect(!ChosenFolders.isClosed(reading))
-        try pipe.fileHandleForWriting.write(contentsOf: Data("unread".utf8))
+        #expect(write(client, "unread", 6) == 6)
         #expect(!ChosenFolders.isClosed(reading))
-        try pipe.fileHandleForWriting.close()
+        #expect(shutdown(client, SHUT_RDWR) == 0)
         #expect(ChosenFolders.isClosed(reading))
     }
 
